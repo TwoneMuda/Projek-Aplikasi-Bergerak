@@ -8,6 +8,9 @@ abstract final class Routes {
   static const myClaims = '/claims';
   static const claimForm = '/items/:id/claim';
   static const itemClaims = '/items/:id/claims';
+  static const profile = '/profile';
+  static const profileEdit = '/profile/edit';
+  static const changePassword = '/profile/password';
 
   static String item(int id) => '/items/$id';
   static String claim(int id) => '/items/$id/claim';

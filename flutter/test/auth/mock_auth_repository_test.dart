@@ -166,4 +166,194 @@ void main() {
     expect(await repository.restoreSession(), isNull);
     expect(await storage.read(MockAuthRepository.sessionKey), isNull);
   });
+
+  test('ubah profil akun demo tersimpan di sesi dan akun', () async {
+    await repository.login(email: 'budi@example.com', password: 'password');
+
+    final updated = await repository.updateProfile(
+      name: 'Budi Pratama',
+      email: 'Budi.Pratama@example.com',
+      phone: '081200001111',
+    );
+
+    expect(updated.id, 1);
+    expect(updated.name, 'Budi Pratama');
+    expect(updated.email, 'budi.pratama@example.com');
+    expect(updated.phone, '081200001111');
+
+    final restored = await createRepository().restoreSession();
+    expect(restored?.name, 'Budi Pratama');
+    expect(restored?.email, 'budi.pratama@example.com');
+
+    await repository.logout();
+    await expectLater(
+      repository.login(email: 'budi@example.com', password: 'password'),
+      throwsA(isA<AuthException>()),
+    );
+    final loggedIn = await createRepository().login(
+      email: 'budi.pratama@example.com',
+      password: 'password',
+    );
+    expect(loggedIn.name, 'Budi Pratama');
+
+    final siti = await repository.login(
+      email: 'siti@example.com',
+      password: 'password',
+    );
+    expect(siti.name, 'Siti Rahayu');
+  });
+
+  test('ubah profil akun hasil registrasi tersimpan', () async {
+    await repository.register(
+      name: 'Rina Anggraini',
+      email: 'rina@example.com',
+      phone: '081299998888',
+      password: 'rahasia123',
+    );
+    await repository.updateProfile(
+      name: 'Rina Anggraini Putri',
+      email: 'rina.putri@example.com',
+      phone: '081277776666',
+    );
+    await repository.logout();
+
+    final loggedIn = await createRepository().login(
+      email: 'rina.putri@example.com',
+      password: 'rahasia123',
+    );
+    expect(loggedIn.name, 'Rina Anggraini Putri');
+    expect(loggedIn.phone, '081277776666');
+  });
+
+  test('ubah profil menolak email milik akun lain', () async {
+    await repository.login(email: 'budi@example.com', password: 'password');
+
+    await expectLater(
+      repository.updateProfile(
+        name: 'Budi Santoso',
+        email: 'SITI@example.com',
+        phone: '081234567801',
+      ),
+      throwsA(
+        isA<AuthException>()
+            .having((error) => error.field, 'field', 'email')
+            .having(
+              (error) => error.message,
+              'message',
+              'Email sudah terdaftar',
+            ),
+      ),
+    );
+
+    final sameEmail = await repository.updateProfile(
+      name: 'Budi Santoso',
+      email: 'BUDI@example.com',
+      phone: '081234567801',
+    );
+    expect(sameEmail.email, 'budi@example.com');
+  });
+
+  test('ubah profil tanpa sesi ditolak', () async {
+    await expectLater(
+      repository.updateProfile(
+        name: 'Tanpa Sesi',
+        email: 'tanpa@example.com',
+        phone: '081200000000',
+      ),
+      throwsA(
+        isA<AuthException>().having(
+          (error) => error.message,
+          'message',
+          'Sesi berakhir, silakan masuk lagi',
+        ),
+      ),
+    );
+  });
+
+  test('ganti password memverifikasi password lama dan tersimpan', () async {
+    await repository.login(email: 'budi@example.com', password: 'password');
+
+    await expectLater(
+      repository.changePassword(
+        currentPassword: 'salah',
+        newPassword: 'rahasia456',
+      ),
+      throwsA(
+        isA<AuthException>().having(
+          (error) => error.field,
+          'field',
+          'currentPassword',
+        ),
+      ),
+    );
+    await expectLater(
+      repository.changePassword(
+        currentPassword: 'password',
+        newPassword: 'password',
+      ),
+      throwsA(
+        isA<AuthException>().having(
+          (error) => error.field,
+          'field',
+          'newPassword',
+        ),
+      ),
+    );
+
+    await repository.changePassword(
+      currentPassword: 'password',
+      newPassword: 'rahasia456',
+    );
+    await repository.logout();
+
+    await expectLater(
+      repository.login(email: 'budi@example.com', password: 'password'),
+      throwsA(isA<AuthException>()),
+    );
+    final loggedIn = await createRepository().login(
+      email: 'budi@example.com',
+      password: 'rahasia456',
+    );
+    expect(loggedIn.id, 1);
+  });
+
+  test('ganti password akun hasil registrasi tersimpan', () async {
+    await repository.register(
+      name: 'Rina Anggraini',
+      email: 'rina@example.com',
+      phone: '081299998888',
+      password: 'rahasia123',
+    );
+    await repository.changePassword(
+      currentPassword: 'rahasia123',
+      newPassword: 'rahasia456',
+    );
+    await repository.logout();
+
+    final loggedIn = await createRepository().login(
+      email: 'rina@example.com',
+      password: 'rahasia456',
+    );
+    expect(loggedIn.email, 'rina@example.com');
+  });
+
+  test('ganti password tanpa sesi ditolak', () async {
+    await expectLater(
+      repository.changePassword(
+        currentPassword: 'password',
+        newPassword: 'rahasia456',
+      ),
+      throwsA(isA<AuthException>()),
+    );
+  });
+
+  test('data override rusak diabaikan', () async {
+    await storage.write('laporin.auth.overrides', '{rusak');
+
+    final user = await repository.login(
+      email: 'budi@example.com',
+      password: 'password',
+    );
+    expect(user.name, 'Budi Santoso');
+  });
 }

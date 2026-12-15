@@ -13,4 +13,15 @@ abstract interface class AuthRepository {
   });
 
   Future<void> logout();
+
+  Future<AuthUser> updateProfile({
+    required String name,
+    required String email,
+    required String phone,
+  });
+
+  Future<void> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  });
 }

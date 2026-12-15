@@ -6,7 +6,6 @@ import 'package:laporin/core/widgets/brand_mark.dart';
 import 'package:laporin/core/widgets/empty_state.dart';
 import 'package:laporin/features/auth/data/auth_providers.dart';
 import 'package:laporin/features/auth/domain/auth_user.dart';
-import 'package:laporin/features/auth/presentation/widgets/account_sheet.dart';
 import 'package:laporin/features/items/data/providers.dart';
 import 'package:laporin/features/items/domain/category.dart';
 import 'package:laporin/features/items/domain/item.dart';
@@ -315,13 +314,13 @@ class _HeaderLinkButton extends StatelessWidget {
   }
 }
 
-class _AccountButton extends ConsumerWidget {
+class _AccountButton extends StatelessWidget {
   const _AccountButton({required this.user});
 
   final AuthUser user;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
 
@@ -334,7 +333,7 @@ class _AccountButton extends ConsumerWidget {
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
-          onTap: () => _openAccount(context, ref),
+          onTap: () => context.push(Routes.profile),
           child: SizedBox(
             width: 40,
             height: 40,
@@ -351,23 +350,6 @@ class _AccountButton extends ConsumerWidget {
         ),
       ),
     );
-  }
-
-  Future<void> _openAccount(BuildContext context, WidgetRef ref) async {
-    final signOut = await showAccountSheet(context);
-    if (signOut != true || !context.mounted) {
-      return;
-    }
-    try {
-      await ref.read(authControllerProvider.notifier).logout();
-    } catch (_) {
-      if (!context.mounted) {
-        return;
-      }
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Gagal keluar. Coba lagi.')));
-    }
   }
 }
 

@@ -105,6 +105,8 @@ void main() {
     expect(find.text('Budi Santoso'), findsOneWidget);
     expect(find.text('budi@example.com'), findsOneWidget);
 
+    await tester.ensureVisible(find.widgetWithText(OutlinedButton, 'Keluar'));
+    await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(OutlinedButton, 'Keluar'));
     await tester.pumpAndSettle();
 

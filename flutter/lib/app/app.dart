@@ -3,6 +3,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:laporin/app/router.dart';
 import 'package:laporin/core/theme/app_theme.dart';
+import 'package:laporin/features/profile/data/theme_providers.dart';
 
 class LaporinApp extends ConsumerWidget {
   const LaporinApp({super.key});
@@ -10,13 +11,15 @@ class LaporinApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(routerProvider);
+    final themeMode =
+        ref.watch(themeControllerProvider).value ?? ThemeMode.system;
 
     return MaterialApp.router(
       title: 'Laporin',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
-      themeMode: ThemeMode.system,
+      themeMode: themeMode,
       routerConfig: router,
       builder: (context, child) {
         final scheme = Theme.of(context).colorScheme;

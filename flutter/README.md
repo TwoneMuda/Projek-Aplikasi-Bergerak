@@ -15,8 +15,8 @@ Setiap fitur diselesaikan penuh lebih dulu, mulai dari model, data, tampilan, sa
 | Beranda & detail barang | Daftar barang, pencarian, filter tipe dan kategori, halaman detail | Selesai |
 | Lapor barang | Form laporan hilang/temuan, unggah foto, laporan saya | Selesai |
 | Klaim barang | Ajukan klaim dengan bukti, kelola klaim masuk, pantau status di klaim saya | Selesai |
-| Profil | Data akun dan pengaturan | Berikutnya |
-| Integrasi API | Sambung ke Laravel API | Belum |
+| Profil | Lihat dan ubah data diri, ganti password, pengaturan tema | Selesai |
+| Integrasi API | Sambung ke Laravel API | Berikutnya |
 
 ## Tangkapan layar
 
@@ -29,8 +29,12 @@ Setiap fitur diselesaikan penuh lebih dulu, mulai dari model, data, tampilan, sa
 | ![Lapor barang](docs/screenshots/fitur-3-lapor.jpeg) | ![Laporan saya](docs/screenshots/fitur-3-laporan-saya.jpeg) |
 | **Ajukan klaim** | **Kelola klaim** |
 | ![Ajukan klaim](docs/screenshots/fitur-4-klaim.jpeg) | ![Kelola klaim](docs/screenshots/fitur-4-kelola-klaim.jpeg) |
-| **Klaim saya** | |
-| ![Klaim saya](docs/screenshots/fitur-4-klaim-saya.jpeg) | |
+| **Klaim saya** | **Profil** |
+| ![Klaim saya](docs/screenshots/fitur-4-klaim-saya.jpeg) | ![Profil](docs/screenshots/fitur-5-profil.jpeg) |
+| **Ubah data diri** | **Ganti password** |
+| ![Ubah data diri](docs/screenshots/fitur-5-ubah-profil.jpeg) | ![Ganti password](docs/screenshots/fitur-5-ganti-password.jpeg) |
+| **Tampilan gelap** | |
+| ![Tampilan gelap](docs/screenshots/fitur-5-tema-gelap.jpeg) | |
 
 ## Data demo
 
@@ -50,6 +54,8 @@ Contoh data klaim untuk demo:
 - Masuk sebagai `budi@example.com`: barang temuan "Kunci motor dengan gantungan biru" miliknya punya 2 klaim (menunggu dari Siti, ditolak dari Andi), sedangkan "Botol minum stainless" menampilkan klaimnya yang masih menunggu.
 - Masuk sebagai `siti@example.com`: "Botol minum stainless" miliknya punya klaim menunggu dari Budi.
 - Masuk sebagai `dewi@example.com`: belum punya klaim, jadi bisa langsung mencoba mengajukan klaim pada barang temuan yang masih terbuka.
+
+Profil dibuka lewat tombol avatar di beranda. Perubahan data diri (nama maks. 255 karakter, email unik maks. 255 karakter, nomor telepon maks. 20 karakter) dan password (minimal 8 karakter, tidak sama dengan password saat ini) langsung tersimpan di perangkat dan dipakai saat masuk berikutnya. Pilihan tema (Sistem, Terang, Gelap) juga tersimpan di perangkat. Endpoint profil belum tersedia di backend, jadi alur ini masih mock dengan aturan validasi yang sama.
 
 ## Menjalankan
 
@@ -92,7 +98,7 @@ lib/
     auth/
       data/             repository, mock auth, provider
       domain/           model pengguna dan error autentikasi
-      presentation/     halaman masuk, daftar, splash, lembar akun, validator
+      presentation/     halaman masuk, daftar, splash, validator
     claims/
       data/             repository, mock klaim, provider
       domain/           model klaim dan error klaim
@@ -101,6 +107,9 @@ lib/
       data/             repository, mock katalog, provider Riverpod
       domain/           model, draft, dan query
       presentation/     halaman beranda, detail, dan widget
+    profile/
+      data/             pengaturan tema tersimpan
+      presentation/     profil, ubah data diri, ganti password, validator
     reports/
       presentation/     form lapor, laporan saya, validator
 ```
