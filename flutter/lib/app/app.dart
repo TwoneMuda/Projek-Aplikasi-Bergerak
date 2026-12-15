@@ -1,13 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:laporin/app/router.dart';
 import 'package:laporin/core/theme/app_theme.dart';
 
-class LaporinApp extends StatelessWidget {
+class LaporinApp extends ConsumerWidget {
   const LaporinApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final router = ref.watch(routerProvider);
+
     return MaterialApp.router(
       title: 'Laporin',
       debugShowCheckedModeBanner: false,

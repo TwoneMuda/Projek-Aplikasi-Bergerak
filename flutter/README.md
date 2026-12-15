@@ -11,9 +11,9 @@ Setiap fitur diselesaikan penuh lebih dulu, mulai dari model, data, tampilan, sa
 | Fitur | Cakupan | Status |
 | --- | --- | --- |
 | Fondasi | Tema, routing, widget dasar | Selesai |
+| Autentikasi | Daftar akun, masuk, sesi tersimpan, keluar | Selesai |
 | Beranda & detail barang | Daftar barang, pencarian, filter tipe dan kategori, halaman detail | Selesai |
-| Autentikasi | Daftar akun, masuk, sesi, keluar | Berikutnya |
-| Lapor barang | Form laporan hilang/temuan, unggah foto, laporan saya | Belum |
+| Lapor barang | Form laporan hilang/temuan, unggah foto, laporan saya | Berikutnya |
 | Klaim barang | Ajukan klaim dan pantau status | Belum |
 | Profil | Data akun dan pengaturan | Belum |
 | Integrasi API | Sambung ke Laravel API | Belum |
@@ -23,6 +23,17 @@ Setiap fitur diselesaikan penuh lebih dulu, mulai dari model, data, tampilan, sa
 | Beranda | Detail barang |
 | --- | --- |
 | ![Beranda](docs/screenshots/fitur-1-beranda.jpeg) | ![Detail barang](docs/screenshots/fitur-1-detail.jpeg) |
+| **Masuk** | **Daftar akun** |
+| ![Masuk](docs/screenshots/fitur-2-masuk.jpeg) | ![Daftar akun](docs/screenshots/fitur-2-daftar.jpeg) |
+
+## Akun demo
+
+Data autentikasi masih mock dan disimpan lokal di perangkat.
+
+- Email: `budi@example.com`
+- Password: `password`
+
+Akun seed lain: `siti@example.com`, `andi@example.com`, `dewi@example.com` (password sama). Akun hasil registrasi juga tersimpan di perangkat.
 
 ## Menjalankan
 
@@ -43,13 +54,24 @@ Build APK (membutuhkan Android SDK):
 flutter build apk --release
 ```
 
+## Pengujian
+
+```sh
+flutter analyze
+flutter test
+```
+
 ## Struktur
 
 ```
 lib/
-  app/                  konfigurasi aplikasi dan routing
+  app/                  konfigurasi aplikasi, routing, dan penjaga sesi
   core/                 tema, formatter, dan widget bersama
   features/
+    auth/
+      data/             repository, mock auth, penyimpanan sesi, provider
+      domain/           model pengguna dan error autentikasi
+      presentation/     halaman masuk, daftar, splash, lembar akun, validator
     items/
       data/             repository, mock data, provider Riverpod
       domain/           model dan query
@@ -61,4 +83,5 @@ lib/
 - Flutter 3.47 / Dart 3.13
 - flutter_riverpod
 - go_router
+- shared_preferences
 - intl

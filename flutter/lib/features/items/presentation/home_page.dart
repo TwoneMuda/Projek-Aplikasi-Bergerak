@@ -4,6 +4,9 @@ import 'package:go_router/go_router.dart';
 import 'package:laporin/app/routes.dart';
 import 'package:laporin/core/widgets/brand_mark.dart';
 import 'package:laporin/core/widgets/empty_state.dart';
+import 'package:laporin/features/auth/data/auth_providers.dart';
+import 'package:laporin/features/auth/domain/auth_user.dart';
+import 'package:laporin/features/auth/presentation/widgets/account_sheet.dart';
 import 'package:laporin/features/items/data/providers.dart';
 import 'package:laporin/features/items/domain/category.dart';
 import 'package:laporin/features/items/domain/item.dart';
@@ -221,12 +224,13 @@ class _HomePageState extends ConsumerState<HomePage> {
   }
 }
 
-class _Header extends StatelessWidget {
+class _Header extends ConsumerWidget {
   const _Header();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final user = ref.watch(currentUserProvider);
 
     return Row(
       children: [
@@ -252,8 +256,65 @@ class _Header extends StatelessWidget {
             ],
           ),
         ),
+        if (user != null) _AccountButton(user: user),
       ],
     );
+  }
+}
+
+class _AccountButton extends ConsumerWidget {
+  const _AccountButton({required this.user});
+
+  final AuthUser user;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
+    return Tooltip(
+      message: 'Akun saya',
+      child: Material(
+        color: scheme.primary.withValues(alpha: 0.1),
+        shape: CircleBorder(
+          side: BorderSide(color: scheme.primary.withValues(alpha: 0.25)),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => _openAccount(context, ref),
+          child: SizedBox(
+            width: 42,
+            height: 42,
+            child: Center(
+              child: Text(
+                user.initials,
+                style: theme.textTheme.labelLarge?.copyWith(
+                  color: scheme.primary,
+                  fontSize: 14,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openAccount(BuildContext context, WidgetRef ref) async {
+    final signOut = await showAccountSheet(context);
+    if (signOut != true || !context.mounted) {
+      return;
+    }
+    try {
+      await ref.read(authControllerProvider.notifier).logout();
+    } catch (_) {
+      if (!context.mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Gagal keluar. Coba lagi.')),
+      );
+    }
   }
 }
 

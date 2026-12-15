@@ -1,21 +1,70 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:laporin/app/routes.dart';
+import 'package:laporin/features/auth/data/auth_providers.dart';
+import 'package:laporin/features/auth/presentation/login_page.dart';
+import 'package:laporin/features/auth/presentation/register_page.dart';
+import 'package:laporin/features/auth/presentation/widgets/auth_boundary.dart';
 import 'package:laporin/features/items/presentation/home_page.dart';
 import 'package:laporin/features/items/presentation/item_detail_page.dart';
 
-final router = GoRouter(
-  initialLocation: Routes.home,
-  routes: [
-    GoRoute(
-      path: Routes.home,
-      builder: (context, state) => const HomePage(),
-    ),
-    GoRoute(
-      path: Routes.itemDetail,
-      builder: (context, state) {
-        final id = int.tryParse(state.pathParameters['id'] ?? '');
-        return ItemDetailPage(itemId: id ?? -1);
-      },
-    ),
-  ],
-);
+final routerProvider = Provider<GoRouter>((ref) {
+  final refresh = ValueNotifier(0);
+  ref.onDispose(refresh.dispose);
+  ref.listen(authControllerProvider, (previous, next) {
+    refresh.value++;
+  });
+
+  return GoRouter(
+    initialLocation: Routes.home,
+    refreshListenable: refresh,
+    redirect: (context, state) {
+      final auth = ref.read(authControllerProvider);
+      if (auth.isLoading) {
+        return null;
+      }
+
+      final location = state.matchedLocation;
+      final onAuthPage =
+          location == Routes.login || location == Routes.register;
+      final signedIn = auth.value != null;
+
+      if (!signedIn) {
+        return onAuthPage ? null : Routes.login;
+      }
+      if (onAuthPage) {
+        return Routes.home;
+      }
+      return null;
+    },
+    routes: [
+      GoRoute(
+        path: Routes.login,
+        builder: (context, state) => const AuthBoundary(child: LoginPage()),
+      ),
+      GoRoute(
+        path: Routes.register,
+        builder: (context, state) =>
+            const AuthBoundary(child: RegisterPage()),
+      ),
+      GoRoute(
+        path: Routes.home,
+        builder: (context, state) => const AuthBoundary(
+          requireSignedIn: true,
+          child: HomePage(),
+        ),
+      ),
+      GoRoute(
+        path: Routes.itemDetail,
+        builder: (context, state) {
+          final id = int.tryParse(state.pathParameters['id'] ?? '');
+          return AuthBoundary(
+            requireSignedIn: true,
+            child: ItemDetailPage(itemId: id ?? -1),
+          );
+        },
+      ),
+    ],
+  );
+});
