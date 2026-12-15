@@ -1,7 +1,7 @@
 import 'dart:convert';
 
+import 'package:laporin/core/storage/key_value_storage.dart';
 import 'package:laporin/features/auth/data/auth_repository.dart';
-import 'package:laporin/features/auth/data/auth_storage.dart';
 import 'package:laporin/features/auth/domain/auth_exception.dart';
 import 'package:laporin/features/auth/domain/auth_user.dart';
 
@@ -46,7 +46,7 @@ class MockAuthRepository implements AuthRepository {
     ),
   ];
 
-  final AuthStorage storage;
+  final KeyValueStorage storage;
   final Duration latency;
   final Duration restoreLatency;
 
@@ -105,7 +105,8 @@ class MockAuthRepository implements AuthRepository {
       password: password,
     );
 
-    final registered = await _loadRegisteredAccounts()..add(account);
+    final registered = await _loadRegisteredAccounts()
+      ..add(account);
     await storage.write(
       _accountsKey,
       jsonEncode([for (final item in registered) item.toJson()]),
@@ -171,9 +172,7 @@ class MockAuthRepository implements AuthRepository {
 
     try {
       final data = jsonDecode(raw) as List<dynamic>;
-      return [
-        for (final entry in data) ?_Account.tryParse(entry),
-      ];
+      return [for (final entry in data) ?_Account.tryParse(entry)];
     } catch (_) {
       return [];
     }
@@ -197,12 +196,7 @@ class _Account {
   final String phone;
   final String password;
 
-  AuthUser get user => AuthUser(
-        id: id,
-        name: name,
-        email: email,
-        phone: phone,
-      );
+  AuthUser get user => AuthUser(id: id, name: name, email: email, phone: phone);
 
   Map<String, dynamic> toJson() {
     return {

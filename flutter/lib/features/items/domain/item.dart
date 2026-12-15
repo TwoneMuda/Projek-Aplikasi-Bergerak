@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:laporin/features/items/domain/category.dart';
 
 enum ItemType { lost, found }
@@ -15,8 +17,10 @@ class Item {
     required this.createdAt,
     required this.status,
     required this.category,
+    required this.reporterId,
     required this.reporterName,
     this.imageUrl,
+    this.imageBytes,
   });
 
   final int id;
@@ -28,6 +32,8 @@ class Item {
   final DateTime createdAt;
   final ItemStatus status;
   final Category category;
+  final int reporterId;
   final String reporterName;
   final String? imageUrl;
+  final Uint8List? imageBytes;
 }

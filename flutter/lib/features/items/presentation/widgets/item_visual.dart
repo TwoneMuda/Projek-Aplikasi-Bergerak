@@ -40,19 +40,26 @@ class ItemVisual extends StatelessWidget {
       ),
     );
 
+    final imageBytes = item.imageBytes;
     final imageUrl = item.imageUrl;
-    final content = imageUrl == null
-        ? placeholder
-        : Image.network(
-            imageUrl,
-            fit: BoxFit.cover,
-            errorBuilder: (context, error, stackTrace) => placeholder,
-          );
+    final Widget content;
+    if (imageBytes != null) {
+      content = Image.memory(
+        imageBytes,
+        fit: BoxFit.cover,
+        errorBuilder: (context, error, stackTrace) => placeholder,
+      );
+    } else if (imageUrl != null) {
+      content = Image.network(
+        imageUrl,
+        fit: BoxFit.cover,
+        errorBuilder: (context, error, stackTrace) => placeholder,
+      );
+    } else {
+      content = placeholder;
+    }
 
-    final visual = ClipRRect(
-      borderRadius: borderRadius,
-      child: content,
-    );
+    final visual = ClipRRect(borderRadius: borderRadius, child: content);
 
     if (size == null) {
       return visual;

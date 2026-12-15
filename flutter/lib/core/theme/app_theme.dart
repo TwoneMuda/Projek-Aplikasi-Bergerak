@@ -31,13 +31,9 @@ abstract final class AppTheme {
         fontWeight: FontWeight.w700,
         letterSpacing: -0.3,
       ),
-      titleMedium: baseText.titleMedium?.copyWith(
-        fontWeight: FontWeight.w700,
-      ),
+      titleMedium: baseText.titleMedium?.copyWith(fontWeight: FontWeight.w700),
       bodyMedium: baseText.bodyMedium?.copyWith(height: 1.45),
-      labelLarge: baseText.labelLarge?.copyWith(
-        fontWeight: FontWeight.w700,
-      ),
+      labelLarge: baseText.labelLarge?.copyWith(fontWeight: FontWeight.w700),
     );
     final outline = scheme.outlineVariant.withValues(
       alpha: isLight ? 0.8 : 0.5,
@@ -122,7 +118,9 @@ abstract final class AppTheme {
           final selected = states.contains(WidgetState.selected);
           return IconThemeData(
             size: 24,
-            color: selected ? scheme.onPrimaryContainer : scheme.onSurfaceVariant,
+            color: selected
+                ? scheme.onPrimaryContainer
+                : scheme.onSurfaceVariant,
           );
         }),
       ),
@@ -159,9 +157,7 @@ abstract final class AppTheme {
         elevation: 3,
         highlightElevation: 5,
         extendedTextStyle: textTheme.labelLarge,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
@@ -169,15 +165,11 @@ abstract final class AppTheme {
         contentTextStyle: textTheme.bodyMedium?.copyWith(
           color: scheme.onInverseSurface,
         ),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
       dialogTheme: DialogThemeData(
         backgroundColor: isLight ? Colors.white : scheme.surfaceContainerLow,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(24),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
       ),
       bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: isLight ? Colors.white : scheme.surfaceContainerLow,

@@ -55,6 +55,11 @@ class _HomePageState extends ConsumerState<HomePage> {
     final list = items.value;
 
     return Scaffold(
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => context.push(Routes.newReport),
+        icon: const Icon(Icons.add_rounded),
+        label: const Text('Lapor'),
+      ),
       body: SafeArea(
         bottom: false,
         child: RefreshIndicator(
@@ -134,9 +139,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                     categories: list,
                     selectedId: query.categoryId,
                     onChanged: (id) {
-                      ref
-                          .read(itemQueryProvider.notifier)
-                          .setCategory(id);
+                      ref.read(itemQueryProvider.notifier).setCategory(id);
                     },
                   ),
                   loading: () => const SizedBox(height: 56),
@@ -202,7 +205,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                 )
               else
                 SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 96),
                   sliver: SliverList.separated(
                     itemCount: list.length,
                     separatorBuilder: (context, index) =>
@@ -256,8 +259,42 @@ class _Header extends ConsumerWidget {
             ],
           ),
         ),
-        if (user != null) _AccountButton(user: user),
+        if (user != null) ...[
+          const _MyReportsButton(),
+          const SizedBox(width: 8),
+          _AccountButton(user: user),
+        ],
       ],
+    );
+  }
+}
+
+class _MyReportsButton extends StatelessWidget {
+  const _MyReportsButton();
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
+    return Tooltip(
+      message: 'Laporan saya',
+      child: Material(
+        color: scheme.surfaceContainerHighest,
+        shape: CircleBorder(side: BorderSide(color: scheme.outlineVariant)),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => context.push(Routes.myReports),
+          child: SizedBox(
+            width: 42,
+            height: 42,
+            child: Icon(
+              Icons.assignment_outlined,
+              size: 20,
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -311,9 +348,9 @@ class _AccountButton extends ConsumerWidget {
       if (!context.mounted) {
         return;
       }
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Gagal keluar. Coba lagi.')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Gagal keluar. Coba lagi.')));
     }
   }
 }
@@ -351,9 +388,8 @@ class _CategoryChips extends StatelessWidget {
           return _CategoryChip(
             label: category.name,
             selected: selectedId == category.id,
-            onSelected: () => onChanged(
-              selectedId == category.id ? null : category.id,
-            ),
+            onSelected: () =>
+                onChanged(selectedId == category.id ? null : category.id),
           );
         },
       ),

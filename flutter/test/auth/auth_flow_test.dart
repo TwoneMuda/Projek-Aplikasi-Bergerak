@@ -3,8 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:laporin/app/app.dart';
+import 'package:laporin/core/storage/key_value_storage.dart';
 import 'package:laporin/features/auth/data/auth_providers.dart';
-import 'package:laporin/features/auth/data/auth_repository.dart';
 import 'package:laporin/features/auth/data/mock_auth_repository.dart';
 
 import '../helpers/auth_test_helpers.dart';
@@ -14,7 +14,7 @@ void main() {
     await initializeDateFormatting('id_ID');
   });
 
-  MockAuthRepository createRepository(MemoryAuthStorage storage) {
+  MockAuthRepository createRepository(MemoryStorage storage) {
     return MockAuthRepository(
       storage: storage,
       latency: Duration.zero,
@@ -22,10 +22,14 @@ void main() {
     );
   }
 
-  Future<void> pumpApp(WidgetTester tester, AuthRepository repository) async {
+  Future<void> pumpApp(WidgetTester tester, {MemoryStorage? storage}) async {
+    final store = storage ?? MemoryStorage();
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [authRepositoryProvider.overrideWithValue(repository)],
+        overrides: [
+          storageProvider.overrideWithValue(store),
+          authRepositoryProvider.overrideWithValue(createRepository(store)),
+        ],
         child: const LaporinApp(),
       ),
     );
@@ -50,7 +54,7 @@ void main() {
   }
 
   testWidgets('menampilkan halaman masuk saat belum ada sesi', (tester) async {
-    await pumpApp(tester, createRepository(MemoryAuthStorage()));
+    await pumpApp(tester);
 
     expect(find.text('Masuk ke Laporin'), findsOneWidget);
     expect(find.widgetWithText(FilledButton, 'Masuk'), findsOneWidget);
@@ -58,7 +62,7 @@ void main() {
   });
 
   testWidgets('validasi field kosong pada halaman masuk', (tester) async {
-    await pumpApp(tester, createRepository(MemoryAuthStorage()));
+    await pumpApp(tester);
 
     await tapButton(tester, find.widgetWithText(FilledButton, 'Masuk'));
 
@@ -67,7 +71,7 @@ void main() {
   });
 
   testWidgets('password salah menampilkan pesan kesalahan', (tester) async {
-    await pumpApp(tester, createRepository(MemoryAuthStorage()));
+    await pumpApp(tester);
 
     await enterField(
       tester,
@@ -86,8 +90,8 @@ void main() {
   });
 
   testWidgets('masuk dengan akun demo lalu keluar', (tester) async {
-    final storage = MemoryAuthStorage();
-    await pumpApp(tester, createRepository(storage));
+    final storage = MemoryStorage();
+    await pumpApp(tester, storage: storage);
 
     await tapButton(tester, find.widgetWithText(TextButton, 'Isi'));
     await tapButton(tester, find.widgetWithText(FilledButton, 'Masuk'));
@@ -114,13 +118,11 @@ void main() {
   });
 
   testWidgets('sesi tersimpan langsung membuka beranda', (tester) async {
-    final storage = MemoryAuthStorage();
-    await createRepository(storage).login(
-      email: 'siti@example.com',
-      password: 'password',
-    );
+    final storage = MemoryStorage();
+    await createRepository(storage)
+        .login(email: 'siti@example.com', password: 'password');
 
-    await pumpApp(tester, createRepository(storage));
+    await pumpApp(tester, storage: storage);
 
     expect(find.text('Laporan terbaru'), findsOneWidget);
     expect(find.text('SR'), findsOneWidget);
@@ -128,7 +130,7 @@ void main() {
   });
 
   testWidgets('validasi field kosong pada halaman daftar', (tester) async {
-    await pumpApp(tester, createRepository(MemoryAuthStorage()));
+    await pumpApp(tester);
 
     await tapButton(tester, find.widgetWithText(TextButton, 'Daftar'));
 
@@ -143,27 +145,29 @@ void main() {
     expect(find.text('Konfirmasi password wajib diisi'), findsOneWidget);
   });
 
-  testWidgets('daftar dengan email terdaftar menampilkan error di field email',
-      (tester) async {
-    await pumpApp(tester, createRepository(MemoryAuthStorage()));
-    await tapButton(tester, find.widgetWithText(TextButton, 'Daftar'));
+  testWidgets(
+    'daftar dengan email terdaftar menampilkan error di field email',
+    (tester) async {
+      await pumpApp(tester);
+      await tapButton(tester, find.widgetWithText(TextButton, 'Daftar'));
 
-    final fields = find.byType(TextFormField);
-    await enterField(tester, fields.at(0), 'Budi Lain');
-    await enterField(tester, fields.at(1), 'budi@example.com');
-    await enterField(tester, fields.at(2), '081211112222');
-    await enterField(tester, fields.at(3), 'rahasia123');
-    await enterField(tester, fields.at(4), 'rahasia123');
+      final fields = find.byType(TextFormField);
+      await enterField(tester, fields.at(0), 'Budi Lain');
+      await enterField(tester, fields.at(1), 'budi@example.com');
+      await enterField(tester, fields.at(2), '081211112222');
+      await enterField(tester, fields.at(3), 'rahasia123');
+      await enterField(tester, fields.at(4), 'rahasia123');
 
-    await tapButton(tester, find.widgetWithText(FilledButton, 'Daftar'));
+      await tapButton(tester, find.widgetWithText(FilledButton, 'Daftar'));
 
-    expect(find.text('Email sudah terdaftar'), findsOneWidget);
-    expect(find.text('Buat akun baru'), findsOneWidget);
-  });
+      expect(find.text('Email sudah terdaftar'), findsOneWidget);
+      expect(find.text('Buat akun baru'), findsOneWidget);
+    },
+  );
 
   testWidgets('daftar akun baru langsung masuk ke beranda', (tester) async {
-    final storage = MemoryAuthStorage();
-    await pumpApp(tester, createRepository(storage));
+    final storage = MemoryStorage();
+    await pumpApp(tester, storage: storage);
     await tapButton(tester, find.widgetWithText(TextButton, 'Daftar'));
 
     final fields = find.byType(TextFormField);

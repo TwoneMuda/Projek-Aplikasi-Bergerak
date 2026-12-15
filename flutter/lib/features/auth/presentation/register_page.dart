@@ -5,7 +5,7 @@ import 'package:laporin/app/routes.dart';
 import 'package:laporin/features/auth/data/auth_providers.dart';
 import 'package:laporin/features/auth/domain/auth_exception.dart';
 import 'package:laporin/features/auth/presentation/auth_validators.dart';
-import 'package:laporin/features/auth/presentation/widgets/auth_error_banner.dart';
+import 'package:laporin/core/widgets/error_banner.dart';
 import 'package:laporin/features/auth/presentation/widgets/password_field.dart';
 
 class RegisterPage extends ConsumerStatefulWidget {
@@ -68,7 +68,9 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
     setState(() => _loading = true);
 
     try {
-      await ref.read(authControllerProvider.notifier).register(
+      await ref
+          .read(authControllerProvider.notifier)
+          .register(
             name: _nameController.text.trim(),
             email: _emailController.text.trim(),
             phone: _phoneController.text.trim(),
@@ -131,7 +133,10 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text('Buat akun baru', style: theme.textTheme.headlineMedium),
+                    Text(
+                      'Buat akun baru',
+                      style: theme.textTheme.headlineMedium,
+                    ),
                     const SizedBox(height: 8),
                     Text(
                       'Lengkapi data diri untuk mulai menggunakan Laporin.',
@@ -149,7 +154,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           if (_error != null) ...[
-                            AuthErrorBanner(message: _error!),
+                            ErrorBanner(message: _error!),
                             const SizedBox(height: 16),
                           ],
                           TextFormField(

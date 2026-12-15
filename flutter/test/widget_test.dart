@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:laporin/app/app.dart';
+import 'package:laporin/core/storage/key_value_storage.dart';
 import 'package:laporin/features/auth/data/auth_providers.dart';
 import 'package:laporin/features/items/presentation/widgets/item_card.dart';
 
@@ -16,6 +17,7 @@ void main() {
   Widget buildApp() {
     return ProviderScope(
       overrides: [
+        storageProvider.overrideWithValue(MemoryStorage()),
         authRepositoryProvider.overrideWithValue(
           const SignedInAuthRepository(),
         ),

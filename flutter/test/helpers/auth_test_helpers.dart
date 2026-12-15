@@ -1,21 +1,21 @@
+import 'package:laporin/core/storage/key_value_storage.dart';
 import 'package:laporin/features/auth/data/auth_repository.dart';
-import 'package:laporin/features/auth/data/auth_storage.dart';
 import 'package:laporin/features/auth/domain/auth_user.dart';
 
-class MemoryAuthStorage implements AuthStorage {
-  final Map<String, String> _values = {};
+class MemoryStorage implements KeyValueStorage {
+  final Map<String, String> values = {};
 
   @override
-  Future<String?> read(String key) async => _values[key];
+  Future<String?> read(String key) async => values[key];
 
   @override
   Future<void> write(String key, String value) async {
-    _values[key] = value;
+    values[key] = value;
   }
 
   @override
   Future<void> delete(String key) async {
-    _values.remove(key);
+    values.remove(key);
   }
 }
 

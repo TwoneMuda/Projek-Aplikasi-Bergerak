@@ -63,9 +63,7 @@ class AccountSheet extends ConsumerWidget {
                 label: const Text('Keluar'),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: scheme.error,
-                  side: BorderSide(
-                    color: scheme.error.withValues(alpha: 0.35),
-                  ),
+                  side: BorderSide(color: scheme.error.withValues(alpha: 0.35)),
                 ),
               ),
             ),

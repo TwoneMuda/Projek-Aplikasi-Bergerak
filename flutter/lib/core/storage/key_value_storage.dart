@@ -1,6 +1,7 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-abstract interface class AuthStorage {
+abstract interface class KeyValueStorage {
   Future<String?> read(String key);
 
   Future<void> write(String key, String value);
@@ -8,9 +9,9 @@ abstract interface class AuthStorage {
   Future<void> delete(String key);
 }
 
-class PrefsAuthStorage implements AuthStorage {
-  PrefsAuthStorage([SharedPreferencesAsync? preferences])
-      : _preferences = preferences ?? SharedPreferencesAsync();
+class PrefsStorage implements KeyValueStorage {
+  PrefsStorage([SharedPreferencesAsync? preferences])
+    : _preferences = preferences ?? SharedPreferencesAsync();
 
   final SharedPreferencesAsync _preferences;
 
@@ -25,3 +26,5 @@ class PrefsAuthStorage implements AuthStorage {
   @override
   Future<void> delete(String key) => _preferences.remove(key);
 }
+
+final storageProvider = Provider<KeyValueStorage>((ref) => PrefsStorage());

@@ -1,13 +1,18 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:laporin/core/storage/key_value_storage.dart';
+import 'package:laporin/features/auth/data/auth_providers.dart';
 import 'package:laporin/features/items/data/item_repository.dart';
 import 'package:laporin/features/items/data/mock_item_repository.dart';
 import 'package:laporin/features/items/domain/category.dart';
 import 'package:laporin/features/items/domain/item.dart';
 import 'package:laporin/features/items/domain/item_query.dart';
 
-final itemRepositoryProvider = Provider<ItemRepository>(
-  (ref) => const MockItemRepository(),
-);
+final itemRepositoryProvider = Provider<ItemRepository>((ref) {
+  return MockItemRepository(
+    currentUser: () => ref.read(currentUserProvider),
+    storage: ref.watch(storageProvider),
+  );
+});
 
 final categoryRepositoryProvider = Provider<CategoryRepository>(
   (ref) => const MockCategoryRepository(),
@@ -50,8 +55,9 @@ class ItemQueryController extends Notifier<ItemQuery> {
   }
 }
 
-final itemQueryProvider =
-    NotifierProvider<ItemQueryController, ItemQuery>(ItemQueryController.new);
+final itemQueryProvider = NotifierProvider<ItemQueryController, ItemQuery>(
+  ItemQueryController.new,
+);
 
 final itemsProvider = FutureProvider<List<Item>>((ref) {
   final query = ref.watch(itemQueryProvider);
@@ -60,4 +66,9 @@ final itemsProvider = FutureProvider<List<Item>>((ref) {
 
 final itemProvider = FutureProvider.family<Item?, int>((ref, id) {
   return ref.watch(itemRepositoryProvider).fetchById(id);
+});
+
+final myItemsProvider = FutureProvider<List<Item>>((ref) {
+  ref.watch(currentUserProvider);
+  return ref.watch(itemRepositoryProvider).fetchMyItems();
 });

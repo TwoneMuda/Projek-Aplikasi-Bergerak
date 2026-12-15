@@ -4,7 +4,7 @@ import 'package:laporin/features/items/domain/item.dart';
 import 'package:laporin/features/items/domain/item_query.dart';
 
 void main() {
-  const repository = MockItemRepository(latency: Duration.zero);
+  final repository = MockItemRepository(latency: Duration.zero);
 
   test('mengembalikan semua barang tanpa filter', () async {
     final items = await repository.fetchItems(const ItemQuery());
@@ -21,9 +21,7 @@ void main() {
   });
 
   test('memfilter barang berdasarkan kategori', () async {
-    final items = await repository.fetchItems(
-      const ItemQuery(categoryId: 1),
-    );
+    final items = await repository.fetchItems(const ItemQuery(categoryId: 1));
 
     expect(items, isNotEmpty);
     expect(items.every((item) => item.category.id == 1), isTrue);

@@ -3,10 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:laporin/app/routes.dart';
 import 'package:laporin/core/widgets/brand_mark.dart';
+import 'package:laporin/core/widgets/error_banner.dart';
 import 'package:laporin/features/auth/data/auth_providers.dart';
 import 'package:laporin/features/auth/domain/auth_exception.dart';
 import 'package:laporin/features/auth/presentation/auth_validators.dart';
-import 'package:laporin/features/auth/presentation/widgets/auth_error_banner.dart';
 import 'package:laporin/features/auth/presentation/widgets/password_field.dart';
 
 class LoginPage extends ConsumerStatefulWidget {
@@ -55,7 +55,9 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     setState(() => _loading = true);
 
     try {
-      await ref.read(authControllerProvider.notifier).login(
+      await ref
+          .read(authControllerProvider.notifier)
+          .login(
             email: _emailController.text.trim(),
             password: _passwordController.text,
           );
@@ -127,7 +129,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           if (_error != null) ...[
-                            AuthErrorBanner(message: _error!),
+                            ErrorBanner(message: _error!),
                             const SizedBox(height: 16),
                           ],
                           TextFormField(
@@ -239,10 +241,7 @@ class _DemoAccountBox extends StatelessWidget {
               ],
             ),
           ),
-          TextButton(
-            onPressed: onFill,
-            child: const Text('Isi'),
-          ),
+          TextButton(onPressed: onFill, child: const Text('Isi')),
         ],
       ),
     );

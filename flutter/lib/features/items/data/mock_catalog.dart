@@ -13,10 +13,10 @@ const mockCategories = <Category>[
 final mockItems = <Item>[
   Item(
     id: 1,
+    reporterId: 101,
     type: ItemType.lost,
     title: 'Dompet kulit hitam',
-    description:
-        'Dompet berisi KTM dan uang tunai. Terakhir terlihat di kantin gedung B saat jam istirahat.',
+    description: 'Dompet berisi KTM dan uang tunai. Terakhir terlihat di kantin gedung B saat jam istirahat.',
     location: 'Kantin Gedung B',
     date: DateTime(2026, 12, 12),
     createdAt: DateTime(2026, 12, 12, 8, 15),
@@ -26,10 +26,10 @@ final mockItems = <Item>[
   ),
   Item(
     id: 2,
+    reporterId: 102,
     type: ItemType.found,
     title: 'Kunci motor dengan gantungan biru',
-    description:
-        'Ditemukan di parkiran dekat gerbang belakang. Gantungan berbentuk huruf B berwarna biru.',
+    description: 'Ditemukan di parkiran dekat gerbang belakang. Gantungan berbentuk huruf B berwarna biru.',
     location: 'Parkiran Gedung C',
     date: DateTime(2026, 12, 13),
     createdAt: DateTime(2026, 12, 13, 17, 40),
@@ -39,10 +39,10 @@ final mockItems = <Item>[
   ),
   Item(
     id: 3,
+    reporterId: 103,
     type: ItemType.lost,
     title: 'Earphone Bluetooth putih',
-    description:
-        'Tertinggal di ruang kelas 2.03 setelah kuliah pagi. Terakhir dipakai sekitar pukul 09.30.',
+    description: 'Tertinggal di ruang kelas 2.03 setelah kuliah pagi. Terakhir dipakai sekitar pukul 09.30.',
     location: 'Ruang 2.03 Gedung A',
     date: DateTime(2026, 12, 11),
     createdAt: DateTime(2026, 12, 11, 12, 5),
@@ -52,10 +52,10 @@ final mockItems = <Item>[
   ),
   Item(
     id: 4,
+    reporterId: 104,
     type: ItemType.found,
     title: 'Botol minum stainless',
-    description:
-        'Ada stiker nama di bagian bawah botol. Ditemukan di meja baca lantai dua.',
+    description: 'Ada stiker nama di bagian bawah botol. Ditemukan di meja baca lantai dua.',
     location: 'Perpustakaan lantai 2',
     date: DateTime(2026, 12, 10),
     createdAt: DateTime(2026, 12, 10, 15, 20),
@@ -65,10 +65,10 @@ final mockItems = <Item>[
   ),
   Item(
     id: 5,
+    reporterId: 105,
     type: ItemType.lost,
     title: 'KTM atas nama Salsabila',
-    description:
-        'Hilang saat kegiatan ospek fakultas. Kartu masih aktif dan sangat dibutuhkan untuk ujian.',
+    description: 'Hilang saat kegiatan ospek fakultas. Kartu masih aktif dan sangat dibutuhkan untuk ujian.',
     location: 'Lapangan Utama',
     date: DateTime(2026, 12, 9),
     createdAt: DateTime(2026, 12, 9, 19, 10),
@@ -78,10 +78,10 @@ final mockItems = <Item>[
   ),
   Item(
     id: 6,
+    reporterId: 106,
     type: ItemType.found,
     title: 'Jaket hoodie abu-abu',
-    description:
-        'Ditemukan di kursi belakang lab komputer. Ada bordir nama kecil di bagian lengan.',
+    description: 'Ditemukan di kursi belakang lab komputer. Ada bordir nama kecil di bagian lengan.',
     location: 'Lab Komputer 3',
     date: DateTime(2026, 12, 12),
     createdAt: DateTime(2026, 12, 12, 16, 45),
@@ -91,10 +91,10 @@ final mockItems = <Item>[
   ),
   Item(
     id: 7,
+    reporterId: 107,
     type: ItemType.lost,
     title: 'Charger laptop 65W',
-    description:
-        'Tertinggal di meja coworking lantai tiga. Kabel berwarna hitam dengan kepala charger USB-C.',
+    description: 'Tertinggal di meja coworking lantai tiga. Kabel berwarna hitam dengan kepala charger USB-C.',
     location: 'Coworking Space Lantai 3',
     date: DateTime(2026, 12, 8),
     createdAt: DateTime(2026, 12, 8, 10, 30),
@@ -104,10 +104,10 @@ final mockItems = <Item>[
   ),
   Item(
     id: 8,
+    reporterId: 108,
     type: ItemType.found,
     title: 'Flashdisk 32GB',
-    description:
-        'Ada label bertuliskan data skripsi. Ditemukan menempel di komputer ruang sidang.',
+    description: 'Ada label bertuliskan data skripsi. Ditemukan menempel di komputer ruang sidang.',
     location: 'Ruang Sidang Fakultas',
     date: DateTime(2026, 12, 7),
     createdAt: DateTime(2026, 12, 7, 14, 0),
@@ -117,10 +117,10 @@ final mockItems = <Item>[
   ),
   Item(
     id: 9,
+    reporterId: 109,
     type: ItemType.found,
     title: 'Tumbler warna hitam',
-    description:
-        'Ditemukan di meja baca perpustakaan lantai satu. Tutup botol sedikit penyok.',
+    description: 'Ditemukan di meja baca perpustakaan lantai satu. Tutup botol sedikit penyok.',
     location: 'Perpustakaan lantai 1',
     date: DateTime(2026, 12, 13),
     createdAt: DateTime(2026, 12, 13, 9, 25),
@@ -130,10 +130,10 @@ final mockItems = <Item>[
   ),
   Item(
     id: 10,
+    reporterId: 110,
     type: ItemType.lost,
     title: 'Tas selempang kanvas',
-    description:
-        'Isi tas: buku catatan dan powerbank. Hilang setelah kegiatan organisasi di lobi gedung D.',
+    description: 'Isi tas: buku catatan dan powerbank. Hilang setelah kegiatan organisasi di lobi gedung D.',
     location: 'Lobi Gedung D',
     date: DateTime(2026, 12, 6),
     createdAt: DateTime(2026, 12, 6, 11, 50),
@@ -143,10 +143,10 @@ final mockItems = <Item>[
   ),
   Item(
     id: 11,
+    reporterId: 111,
     type: ItemType.found,
     title: 'Kartu ATM BCA',
-    description:
-        'Ditemukan di mesin ATM kampus. Kartu disimpan di sekretariat untuk diambil pemiliknya.',
+    description: 'Ditemukan di mesin ATM kampus. Kartu disimpan di sekretariat untuk diambil pemiliknya.',
     location: 'ATM Center Kampus',
     date: DateTime(2026, 12, 12),
     createdAt: DateTime(2026, 12, 12, 7, 55),
@@ -156,10 +156,10 @@ final mockItems = <Item>[
   ),
   Item(
     id: 12,
+    reporterId: 112,
     type: ItemType.lost,
     title: 'Sepatu futsal ukuran 42',
-    description:
-        'Tertinggal di ruang ganti setelah latihan sore. Berwarna hitam dengan sol putih.',
+    description: 'Tertinggal di ruang ganti setelah latihan sore. Berwarna hitam dengan sol putih.',
     location: 'GOR Kampus',
     date: DateTime(2026, 12, 5),
     createdAt: DateTime(2026, 12, 5, 20, 15),

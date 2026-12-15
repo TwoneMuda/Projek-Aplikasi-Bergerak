@@ -8,6 +8,7 @@ import 'package:laporin/features/items/data/providers.dart';
 import 'package:laporin/features/items/domain/item.dart';
 import 'package:laporin/features/items/presentation/item_style.dart';
 import 'package:laporin/features/items/presentation/widgets/item_visual.dart';
+import 'package:laporin/features/items/presentation/widgets/status_badge.dart';
 import 'package:laporin/features/items/presentation/widgets/type_badge.dart';
 
 class ItemDetailPage extends ConsumerWidget {
@@ -33,7 +34,8 @@ class ItemDetailPage extends ConsumerWidget {
           return const _MessageDetail(
             icon: Icons.search_off_rounded,
             title: 'Barang tidak ditemukan',
-            message: 'Laporan ini mungkin sudah dihapus atau tautannya tidak valid.',
+            message:
+                'Laporan ini mungkin sudah dihapus atau tautannya tidak valid.',
           );
         }
         return _DetailBody(item: value);
@@ -86,14 +88,11 @@ class _DetailBody extends StatelessWidget {
                     children: [
                       TypeBadge(type: item.type),
                       const SizedBox(width: 8),
-                      _StatusBadge(status: item.status),
+                      StatusBadge(status: item.status),
                     ],
                   ),
                   const SizedBox(height: 14),
-                  Text(
-                    item.title,
-                    style: theme.textTheme.headlineSmall,
-                  ),
+                  Text(item.title, style: theme.textTheme.headlineSmall),
                   const SizedBox(height: 20),
                   _InfoTile(
                     icon: Icons.place_outlined,
@@ -129,47 +128,6 @@ class _DetailBody extends StatelessWidget {
                   ),
                 ],
               ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _StatusBadge extends StatelessWidget {
-  const _StatusBadge({required this.status});
-
-  final ItemStatus status;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 6,
-            height: 6,
-            decoration: BoxDecoration(
-              color: status.color,
-              shape: BoxShape.circle,
-            ),
-          ),
-          const SizedBox(width: 5),
-          Text(
-            status.label,
-            style: TextStyle(
-              fontSize: 11.5,
-              fontWeight: FontWeight.w700,
-              color: scheme.onSurfaceVariant,
             ),
           ),
         ],
@@ -240,14 +198,17 @@ class _CircleIconButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Colors.white,
-      elevation: 1,
-      shape: const CircleBorder(),
-      child: InkWell(
-        customBorder: const CircleBorder(),
-        onTap: onPressed,
-        child: Icon(icon, size: 20, color: Colors.black87),
+    return Tooltip(
+      message: 'Kembali',
+      child: Material(
+        color: Colors.white,
+        elevation: 1,
+        shape: const CircleBorder(),
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: onPressed,
+          child: Icon(icon, size: 20, color: Colors.black87),
+        ),
       ),
     );
   }
@@ -263,6 +224,7 @@ class _LoadingDetail extends StatelessWidget {
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_rounded),
           onPressed: () => _goBack(context),
+          tooltip: 'Kembali',
         ),
       ),
       body: const Center(child: CircularProgressIndicator()),
@@ -292,6 +254,7 @@ class _MessageDetail extends StatelessWidget {
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_rounded),
           onPressed: () => _goBack(context),
+          tooltip: 'Kembali',
         ),
       ),
       body: Center(

@@ -5,7 +5,7 @@ import 'package:laporin/features/auth/domain/auth_exception.dart';
 import '../helpers/auth_test_helpers.dart';
 
 void main() {
-  late MemoryAuthStorage storage;
+  late MemoryStorage storage;
   late MockAuthRepository repository;
 
   MockAuthRepository createRepository() {
@@ -17,7 +17,7 @@ void main() {
   }
 
   setUp(() {
-    storage = MemoryAuthStorage();
+    storage = MemoryStorage();
     repository = createRepository();
   });
 
@@ -100,41 +100,45 @@ void main() {
     expect(restored?.email, 'rina@example.com');
   });
 
-  test('akun hasil registrasi bisa dipakai masuk lagi setelah keluar',
-      () async {
-    await repository.register(
-      name: 'Rina Anggraini',
-      email: 'rina@example.com',
-      phone: '081299998888',
-      password: 'rahasia123',
-    );
-    await repository.logout();
+  test(
+    'akun hasil registrasi bisa dipakai masuk lagi setelah keluar',
+    () async {
+      await repository.register(
+        name: 'Rina Anggraini',
+        email: 'rina@example.com',
+        phone: '081299998888',
+        password: 'rahasia123',
+      );
+      await repository.logout();
 
-    final user = await repository.login(
-      email: 'rina@example.com',
-      password: 'rahasia123',
-    );
+      final user = await repository.login(
+        email: 'rina@example.com',
+        password: 'rahasia123',
+      );
 
-    expect(user.name, 'Rina Anggraini');
-  });
+      expect(user.name, 'Rina Anggraini');
+    },
+  );
 
-  test('akun hasil registrasi tetap tersimpan untuk sesi aplikasi baru',
-      () async {
-    await repository.register(
-      name: 'Rina Anggraini',
-      email: 'rina@example.com',
-      phone: '081299998888',
-      password: 'rahasia123',
-    );
-    await repository.logout();
+  test(
+    'akun hasil registrasi tetap tersimpan untuk sesi aplikasi baru',
+    () async {
+      await repository.register(
+        name: 'Rina Anggraini',
+        email: 'rina@example.com',
+        phone: '081299998888',
+        password: 'rahasia123',
+      );
+      await repository.logout();
 
-    final user = await createRepository().login(
-      email: 'rina@example.com',
-      password: 'rahasia123',
-    );
+      final user = await createRepository().login(
+        email: 'rina@example.com',
+        password: 'rahasia123',
+      );
 
-    expect(user.email, 'rina@example.com');
-  });
+      expect(user.email, 'rina@example.com');
+    },
+  );
 
   test('registrasi dengan email yang sudah terdaftar ditolak', () async {
     await expectLater(

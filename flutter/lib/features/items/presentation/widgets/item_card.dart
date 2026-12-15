@@ -3,13 +3,20 @@ import 'package:laporin/core/utils/formatters.dart';
 import 'package:laporin/features/items/domain/item.dart';
 import 'package:laporin/features/items/presentation/item_style.dart';
 import 'package:laporin/features/items/presentation/widgets/item_visual.dart';
+import 'package:laporin/features/items/presentation/widgets/status_badge.dart';
 import 'package:laporin/features/items/presentation/widgets/type_badge.dart';
 
 class ItemCard extends StatelessWidget {
-  const ItemCard({super.key, required this.item, required this.onTap});
+  const ItemCard({
+    super.key,
+    required this.item,
+    required this.onTap,
+    this.showStatus = false,
+  });
 
   final Item item;
   final VoidCallback onTap;
+  final bool showStatus;
 
   @override
   Widget build(BuildContext context) {
@@ -32,9 +39,20 @@ class ItemCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        TypeBadge(type: item.type),
-                        const Spacer(),
+                        Expanded(
+                          child: Wrap(
+                            spacing: 6,
+                            runSpacing: 6,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              TypeBadge(type: item.type),
+                              if (showStatus) StatusBadge(status: item.status),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
                         Text(
                           formatDate(item.date),
                           style: theme.textTheme.bodySmall?.copyWith(
@@ -51,10 +69,7 @@ class ItemCard extends StatelessWidget {
                       style: theme.textTheme.titleMedium,
                     ),
                     const SizedBox(height: 6),
-                    _MetaLine(
-                      icon: Icons.place_outlined,
-                      text: item.location,
-                    ),
+                    _MetaLine(icon: Icons.place_outlined, text: item.location),
                     const SizedBox(height: 3),
                     _MetaLine(
                       icon: item.category.kind.icon,

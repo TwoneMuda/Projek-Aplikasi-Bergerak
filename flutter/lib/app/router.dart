@@ -8,6 +8,8 @@ import 'package:laporin/features/auth/presentation/register_page.dart';
 import 'package:laporin/features/auth/presentation/widgets/auth_boundary.dart';
 import 'package:laporin/features/items/presentation/home_page.dart';
 import 'package:laporin/features/items/presentation/item_detail_page.dart';
+import 'package:laporin/features/reports/presentation/my_reports_page.dart';
+import 'package:laporin/features/reports/presentation/report_form_page.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   final refresh = ValueNotifier(0);
@@ -45,15 +47,12 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: Routes.register,
-        builder: (context, state) =>
-            const AuthBoundary(child: RegisterPage()),
+        builder: (context, state) => const AuthBoundary(child: RegisterPage()),
       ),
       GoRoute(
         path: Routes.home,
-        builder: (context, state) => const AuthBoundary(
-          requireSignedIn: true,
-          child: HomePage(),
-        ),
+        builder: (context, state) =>
+            const AuthBoundary(requireSignedIn: true, child: HomePage()),
       ),
       GoRoute(
         path: Routes.itemDetail,
@@ -64,6 +63,16 @@ final routerProvider = Provider<GoRouter>((ref) {
             child: ItemDetailPage(itemId: id ?? -1),
           );
         },
+      ),
+      GoRoute(
+        path: Routes.myReports,
+        builder: (context, state) =>
+            const AuthBoundary(requireSignedIn: true, child: MyReportsPage()),
+      ),
+      GoRoute(
+        path: Routes.newReport,
+        builder: (context, state) =>
+            const AuthBoundary(requireSignedIn: true, child: ReportFormPage()),
       ),
     ],
   );
