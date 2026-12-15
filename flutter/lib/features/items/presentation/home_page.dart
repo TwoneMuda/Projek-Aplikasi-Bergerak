@@ -252,6 +252,8 @@ class _Header extends ConsumerWidget {
               ),
               Text(
                 'Barang hilang & temuan',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
@@ -260,8 +262,18 @@ class _Header extends ConsumerWidget {
           ),
         ),
         if (user != null) ...[
-          const _MyReportsButton(),
-          const SizedBox(width: 8),
+          const _HeaderLinkButton(
+            tooltip: 'Klaim saya',
+            icon: Icons.fact_check_outlined,
+            route: Routes.myClaims,
+          ),
+          const SizedBox(width: 6),
+          const _HeaderLinkButton(
+            tooltip: 'Laporan saya',
+            icon: Icons.assignment_outlined,
+            route: Routes.myReports,
+          ),
+          const SizedBox(width: 6),
           _AccountButton(user: user),
         ],
       ],
@@ -269,29 +281,33 @@ class _Header extends ConsumerWidget {
   }
 }
 
-class _MyReportsButton extends StatelessWidget {
-  const _MyReportsButton();
+class _HeaderLinkButton extends StatelessWidget {
+  const _HeaderLinkButton({
+    required this.tooltip,
+    required this.icon,
+    required this.route,
+  });
+
+  final String tooltip;
+  final IconData icon;
+  final String route;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
 
     return Tooltip(
-      message: 'Laporan saya',
+      message: tooltip,
       child: Material(
         color: scheme.surfaceContainerHighest,
         shape: CircleBorder(side: BorderSide(color: scheme.outlineVariant)),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
-          onTap: () => context.push(Routes.myReports),
+          onTap: () => context.push(route),
           child: SizedBox(
-            width: 42,
-            height: 42,
-            child: Icon(
-              Icons.assignment_outlined,
-              size: 20,
-              color: scheme.onSurfaceVariant,
-            ),
+            width: 40,
+            height: 40,
+            child: Icon(icon, size: 19, color: scheme.onSurfaceVariant),
           ),
         ),
       ),
@@ -320,14 +336,14 @@ class _AccountButton extends ConsumerWidget {
         child: InkWell(
           onTap: () => _openAccount(context, ref),
           child: SizedBox(
-            width: 42,
-            height: 42,
+            width: 40,
+            height: 40,
             child: Center(
               child: Text(
                 user.initials,
                 style: theme.textTheme.labelLarge?.copyWith(
                   color: scheme.primary,
-                  fontSize: 14,
+                  fontSize: 13.5,
                 ),
               ),
             ),

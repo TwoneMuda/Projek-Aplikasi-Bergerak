@@ -25,7 +25,10 @@ class MockItemRepository implements ItemRepository {
   final String storageKey;
   final List<Item> _items;
   final Set<int> _customIds = {};
+  final Map<int, ItemStatus> _statusOverrides = {};
   bool _loaded = false;
+
+  String get _statusKey => '$storageKey.status';
 
   @override
   Future<List<Item>> fetchItems(ItemQuery query) async {
@@ -131,6 +134,27 @@ class MockItemRepository implements ItemRepository {
     return item;
   }
 
+  @override
+  Future<Item> updateItemStatus(int id, ItemStatus status) async {
+    await _wait(latency);
+    await _ensureLoaded();
+
+    final index = _items.indexWhere((item) => item.id == id);
+    if (index == -1) {
+      throw const ItemException('Barang tidak ditemukan');
+    }
+
+    final updated = _items[index].copyWith(status: status);
+    _items[index] = updated;
+    if (_customIds.contains(id)) {
+      await _persist();
+    } else {
+      _statusOverrides[id] = status;
+      await _persistStatusOverrides();
+    }
+    return updated;
+  }
+
   Future<void> _ensureLoaded() async {
     if (_loaded) {
       return;
@@ -142,36 +166,47 @@ class MockItemRepository implements ItemRepository {
       return;
     }
 
-    String? raw;
     try {
-      raw = await storage.read(storageKey);
-    } catch (_) {
-      return;
-    }
-    if (raw == null || raw.isEmpty) {
-      return;
-    }
+      final raw = await storage.read(storageKey);
+      if (raw != null && raw.isNotEmpty) {
+        final decoded = jsonDecode(raw);
+        if (decoded is List) {
+          final existingIds = _items.map((item) => item.id).toSet();
+          for (final entry in decoded) {
+            if (entry is! Map<String, dynamic>) {
+              continue;
+            }
+            final item = _itemFromJson(entry);
+            if (item == null || existingIds.contains(item.id)) {
+              continue;
+            }
+            _items.add(item);
+            _customIds.add(item.id);
+          }
+        }
+      }
+    } catch (_) {}
 
     try {
-      final decoded = jsonDecode(raw);
-      if (decoded is! List) {
-        return;
-      }
-      final existingIds = _items.map((item) => item.id).toSet();
-      for (final entry in decoded) {
-        if (entry is! Map<String, dynamic>) {
-          continue;
+      final raw = await storage.read(_statusKey);
+      if (raw != null && raw.isNotEmpty) {
+        final decoded = jsonDecode(raw);
+        if (decoded is Map<String, dynamic>) {
+          for (final entry in decoded.entries) {
+            final id = int.tryParse(entry.key);
+            final status = ItemStatus.values.asNameMap()[entry.value];
+            if (id == null || status == null) {
+              continue;
+            }
+            final index = _items.indexWhere((item) => item.id == id);
+            if (index != -1) {
+              _items[index] = _items[index].copyWith(status: status);
+              _statusOverrides[id] = status;
+            }
+          }
         }
-        final item = _itemFromJson(entry);
-        if (item == null || existingIds.contains(item.id)) {
-          continue;
-        }
-        _items.add(item);
-        _customIds.add(item.id);
       }
-    } catch (_) {
-      return;
-    }
+    } catch (_) {}
   }
 
   Future<void> _persist() async {
@@ -186,9 +221,22 @@ class MockItemRepository implements ItemRepository {
         .toList();
     try {
       await storage.write(storageKey, jsonEncode(payload));
-    } catch (_) {
+    } catch (_) {}
+  }
+
+  Future<void> _persistStatusOverrides() async {
+    final storage = this.storage;
+    if (storage == null) {
       return;
     }
+
+    final payload = {
+      for (final entry in _statusOverrides.entries)
+        entry.key.toString(): entry.value.name,
+    };
+    try {
+      await storage.write(_statusKey, jsonEncode(payload));
+    } catch (_) {}
   }
 
   Map<String, dynamic> _itemToJson(Item item) {

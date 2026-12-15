@@ -51,6 +51,8 @@ void main() {
 
     await tester.tap(find.byType(ItemCard).first);
     await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 700));
+    await tester.pumpAndSettle();
 
     expect(find.text('Deskripsi'), findsOneWidget);
     expect(find.text('Dilaporkan oleh'), findsOneWidget);

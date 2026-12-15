@@ -6,6 +6,9 @@ import 'package:laporin/features/auth/data/auth_providers.dart';
 import 'package:laporin/features/auth/presentation/login_page.dart';
 import 'package:laporin/features/auth/presentation/register_page.dart';
 import 'package:laporin/features/auth/presentation/widgets/auth_boundary.dart';
+import 'package:laporin/features/claims/presentation/claim_form_page.dart';
+import 'package:laporin/features/claims/presentation/item_claims_page.dart';
+import 'package:laporin/features/claims/presentation/my_claims_page.dart';
 import 'package:laporin/features/items/presentation/home_page.dart';
 import 'package:laporin/features/items/presentation/item_detail_page.dart';
 import 'package:laporin/features/reports/presentation/my_reports_page.dart';
@@ -73,6 +76,31 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: Routes.newReport,
         builder: (context, state) =>
             const AuthBoundary(requireSignedIn: true, child: ReportFormPage()),
+      ),
+      GoRoute(
+        path: Routes.myClaims,
+        builder: (context, state) =>
+            const AuthBoundary(requireSignedIn: true, child: MyClaimsPage()),
+      ),
+      GoRoute(
+        path: Routes.claimForm,
+        builder: (context, state) {
+          final id = int.tryParse(state.pathParameters['id'] ?? '');
+          return AuthBoundary(
+            requireSignedIn: true,
+            child: ClaimFormPage(itemId: id ?? -1),
+          );
+        },
+      ),
+      GoRoute(
+        path: Routes.itemClaims,
+        builder: (context, state) {
+          final id = int.tryParse(state.pathParameters['id'] ?? '');
+          return AuthBoundary(
+            requireSignedIn: true,
+            child: ItemClaimsPage(itemId: id ?? -1),
+          );
+        },
       ),
     ],
   );

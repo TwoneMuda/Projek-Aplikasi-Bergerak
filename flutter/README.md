@@ -14,8 +14,8 @@ Setiap fitur diselesaikan penuh lebih dulu, mulai dari model, data, tampilan, sa
 | Autentikasi | Daftar akun, masuk, sesi tersimpan, keluar | Selesai |
 | Beranda & detail barang | Daftar barang, pencarian, filter tipe dan kategori, halaman detail | Selesai |
 | Lapor barang | Form laporan hilang/temuan, unggah foto, laporan saya | Selesai |
-| Klaim barang | Ajukan klaim dan pantau status | Berikutnya |
-| Profil | Data akun dan pengaturan | Belum |
+| Klaim barang | Ajukan klaim dengan bukti, kelola klaim masuk, pantau status di klaim saya | Selesai |
+| Profil | Data akun dan pengaturan | Berikutnya |
 | Integrasi API | Sambung ke Laravel API | Belum |
 
 ## Tangkapan layar
@@ -27,6 +27,10 @@ Setiap fitur diselesaikan penuh lebih dulu, mulai dari model, data, tampilan, sa
 | ![Masuk](docs/screenshots/fitur-2-masuk.jpeg) | ![Daftar akun](docs/screenshots/fitur-2-daftar.jpeg) |
 | **Lapor barang** | **Laporan saya** |
 | ![Lapor barang](docs/screenshots/fitur-3-lapor.jpeg) | ![Laporan saya](docs/screenshots/fitur-3-laporan-saya.jpeg) |
+| **Ajukan klaim** | **Kelola klaim** |
+| ![Ajukan klaim](docs/screenshots/fitur-4-klaim.jpeg) | ![Kelola klaim](docs/screenshots/fitur-4-kelola-klaim.jpeg) |
+| **Klaim saya** | |
+| ![Klaim saya](docs/screenshots/fitur-4-klaim-saya.jpeg) | |
 
 ## Data demo
 
@@ -35,9 +39,17 @@ Data masih mock dan disimpan lokal di perangkat.
 - Email: `budi@example.com`
 - Password: `password`
 
-Akun seed lain: `siti@example.com`, `andi@example.com`, `dewi@example.com` (password sama). Akun hasil registrasi, sesi aktif, dan laporan yang dibuat pengguna juga tersimpan di perangkat.
+Akun seed lain: `siti@example.com`, `andi@example.com`, `dewi@example.com` (password sama). Akun hasil registrasi, sesi aktif, laporan yang dibuat pengguna, dan data klaim juga tersimpan di perangkat.
 
 Aturan form lapor mengikuti backend: judul maks. 255 karakter, deskripsi maks. 5000 karakter, lokasi maks. 255 karakter, tanggal format `Y-m-d`, serta foto opsional JPG/JPEG/PNG/WEBP maks. 5 MB.
+
+Aturan klaim: klaim hanya bisa diajukan untuk barang temuan berstatus terbuka, tidak bisa mengklaim laporan sendiri, dan satu pengguna hanya punya satu klaim aktif per barang. Pesan klaim maks. 1000 karakter dengan foto bukti opsional (aturan foto sama dengan form lapor). Pelapor bisa menyetujui atau menolak klaim; menyetujui klaim mengubah status barang menjadi Diklaim dan otomatis menolak klaim lain yang masih menunggu.
+
+Contoh data klaim untuk demo:
+
+- Masuk sebagai `budi@example.com`: barang temuan "Kunci motor dengan gantungan biru" miliknya punya 2 klaim (menunggu dari Siti, ditolak dari Andi), sedangkan "Botol minum stainless" menampilkan klaimnya yang masih menunggu.
+- Masuk sebagai `siti@example.com`: "Botol minum stainless" miliknya punya klaim menunggu dari Budi.
+- Masuk sebagai `dewi@example.com`: belum punya klaim, jadi bisa langsung mencoba mengajukan klaim pada barang temuan yang masih terbuka.
 
 ## Menjalankan
 
@@ -70,19 +82,26 @@ flutter test
 ```
 lib/
   app/                  konfigurasi aplikasi, routing, dan penjaga sesi
-  core/                 tema, formatter, penyimpanan, dan widget bersama
+  core/
+    media/              layanan kamera/galeri, model foto, validasi foto
+    storage/            penyimpanan lokal bersama
+    theme/              warna dan tema
+    utils/              formatter
+    widgets/            widget bersama (termasuk pemilih foto)
   features/
     auth/
       data/             repository, mock auth, provider
       domain/           model pengguna dan error autentikasi
       presentation/     halaman masuk, daftar, splash, lembar akun, validator
+    claims/
+      data/             repository, mock klaim, provider
+      domain/           model klaim dan error klaim
+      presentation/     ajukan klaim, kelola klaim, klaim saya, validator
     items/
       data/             repository, mock katalog, provider Riverpod
       domain/           model, draft, dan query
       presentation/     halaman beranda, detail, dan widget
     reports/
-      data/             layanan pemilih foto dan provider
-      domain/           model foto terpilih
       presentation/     form lapor, laporan saya, validator
 ```
 

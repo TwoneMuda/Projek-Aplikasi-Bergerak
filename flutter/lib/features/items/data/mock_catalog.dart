@@ -26,7 +26,7 @@ final mockItems = <Item>[
   ),
   Item(
     id: 2,
-    reporterId: 102,
+    reporterId: 1,
     type: ItemType.found,
     title: 'Kunci motor dengan gantungan biru',
     description: 'Ditemukan di parkiran dekat gerbang belakang. Gantungan berbentuk huruf B berwarna biru.',
@@ -35,7 +35,7 @@ final mockItems = <Item>[
     createdAt: DateTime(2026, 12, 13, 17, 40),
     status: ItemStatus.open,
     category: mockCategories[2],
-    reporterName: 'Bayu Pratama',
+    reporterName: 'Budi Santoso',
   ),
   Item(
     id: 3,
@@ -52,7 +52,7 @@ final mockItems = <Item>[
   ),
   Item(
     id: 4,
-    reporterId: 104,
+    reporterId: 2,
     type: ItemType.found,
     title: 'Botol minum stainless',
     description: 'Ada stiker nama di bagian bawah botol. Ditemukan di meja baca lantai dua.',
@@ -61,7 +61,7 @@ final mockItems = <Item>[
     createdAt: DateTime(2026, 12, 10, 15, 20),
     status: ItemStatus.open,
     category: mockCategories[5],
-    reporterName: 'Fajar Nugroho',
+    reporterName: 'Siti Rahayu',
   ),
   Item(
     id: 5,

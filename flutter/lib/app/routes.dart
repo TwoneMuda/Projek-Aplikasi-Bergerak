@@ -5,6 +5,11 @@ abstract final class Routes {
   static const itemDetail = '/items/:id';
   static const myReports = '/reports';
   static const newReport = '/reports/new';
+  static const myClaims = '/claims';
+  static const claimForm = '/items/:id/claim';
+  static const itemClaims = '/items/:id/claims';
 
   static String item(int id) => '/items/$id';
+  static String claim(int id) => '/items/$id/claim';
+  static String itemClaimsFor(int id) => '/items/$id/claims';
 }

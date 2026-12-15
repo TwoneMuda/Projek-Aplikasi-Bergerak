@@ -36,4 +36,22 @@ class Item {
   final String reporterName;
   final String? imageUrl;
   final Uint8List? imageBytes;
+
+  Item copyWith({ItemStatus? status}) {
+    return Item(
+      id: id,
+      type: type,
+      title: title,
+      description: description,
+      location: location,
+      date: date,
+      createdAt: createdAt,
+      status: status ?? this.status,
+      category: category,
+      reporterId: reporterId,
+      reporterName: reporterName,
+      imageUrl: imageUrl,
+      imageBytes: imageBytes,
+    );
+  }
 }

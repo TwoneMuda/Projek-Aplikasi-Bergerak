@@ -17,11 +17,17 @@ void main() {
     email: 'budi@example.com',
     phone: '081234567801',
   );
-  const siti = AuthUser(
-    id: 2,
-    name: 'Siti Rahayu',
-    email: 'siti@example.com',
-    phone: '081234567802',
+  const andi = AuthUser(
+    id: 3,
+    name: 'Andi Wijaya',
+    email: 'andi@example.com',
+    phone: '081234567803',
+  );
+  const dewi = AuthUser(
+    id: 4,
+    name: 'Dewi Lestari',
+    email: 'dewi@example.com',
+    phone: '081234567804',
   );
 
   ItemDraft draft({
@@ -78,7 +84,7 @@ void main() {
   });
 
   test('laporan baru muncul di beranda dan laporan saya', () async {
-    final repository = createRepository(user: budi);
+    final repository = createRepository(user: dewi);
     final created = await repository.createItem(draft());
 
     final all = await repository.fetchItems(const ItemQuery());
@@ -93,15 +99,15 @@ void main() {
 
   test('laporan saya hanya memuat milik pengguna yang masuk', () async {
     final storage = MemoryStorage();
-    final budiRepository = createRepository(user: budi, storage: storage);
-    final sitiRepository = createRepository(user: siti, storage: storage);
+    final dewiRepository = createRepository(user: dewi, storage: storage);
+    final andiRepository = createRepository(user: andi, storage: storage);
 
-    final budiItem = await budiRepository.createItem(draft(title: 'Budi'));
-    final sitiItem = await sitiRepository.createItem(draft(title: 'Siti'));
+    final dewiItem = await dewiRepository.createItem(draft(title: 'Dewi'));
+    final andiItem = await andiRepository.createItem(draft(title: 'Andi'));
 
-    final sitiItems = await sitiRepository.fetchMyItems();
-    expect(sitiItems.map((item) => item.id), [sitiItem.id]);
-    expect(sitiItems.any((item) => item.id == budiItem.id), isFalse);
+    final andiItems = await andiRepository.fetchMyItems();
+    expect(andiItems.map((item) => item.id), [andiItem.id]);
+    expect(andiItems.any((item) => item.id == dewiItem.id), isFalse);
   });
 
   test('membuat laporan tanpa sesi ditolak', () async {
@@ -174,7 +180,7 @@ void main() {
       final storage = MemoryStorage();
       await storage.write('laporin.items.custom', '{bukan json');
 
-      final repository = createRepository(user: budi, storage: storage);
+      final repository = createRepository(user: dewi, storage: storage);
       final items = await repository.fetchItems(const ItemQuery());
 
       expect(items, isNotEmpty);

@@ -1,5 +1,5 @@
 import 'package:image_picker/image_picker.dart';
-import 'package:laporin/features/reports/domain/picked_image.dart';
+import 'package:laporin/core/media/picked_image.dart';
 
 abstract interface class ImagePickerService {
   Future<PickedImage?> pickImage(ImageSourceOption source);

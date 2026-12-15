@@ -1,7 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:laporin/features/reports/domain/picked_image.dart';
+import 'package:laporin/core/media/picked_image.dart';
 import 'package:laporin/features/reports/presentation/report_validators.dart';
 
 void main() {

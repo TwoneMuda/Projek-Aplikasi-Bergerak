@@ -11,6 +11,8 @@ abstract interface class ItemRepository {
   Future<List<Item>> fetchMyItems();
 
   Future<Item> createItem(ItemDraft draft);
+
+  Future<Item> updateItemStatus(int id, ItemStatus status);
 }
 
 abstract interface class CategoryRepository {

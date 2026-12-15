@@ -1,5 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:laporin/features/reports/data/image_picker_service.dart';
+import 'package:laporin/core/media/image_picker_service.dart';
 
 final imagePickerServiceProvider = Provider<ImagePickerService>(
   (ref) => const DeviceImagePickerService(),

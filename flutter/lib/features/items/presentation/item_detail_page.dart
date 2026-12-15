@@ -2,8 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:laporin/app/routes.dart';
+import 'package:laporin/core/theme/app_colors.dart';
 import 'package:laporin/core/utils/formatters.dart';
 import 'package:laporin/core/widgets/empty_state.dart';
+import 'package:laporin/features/auth/data/auth_providers.dart';
+import 'package:laporin/features/claims/data/claim_providers.dart';
+import 'package:laporin/features/claims/domain/claim.dart';
+import 'package:laporin/features/claims/presentation/claim_style.dart';
 import 'package:laporin/features/items/data/providers.dart';
 import 'package:laporin/features/items/domain/item.dart';
 import 'package:laporin/features/items/presentation/item_style.dart';
@@ -44,13 +49,13 @@ class ItemDetailPage extends ConsumerWidget {
   }
 }
 
-class _DetailBody extends StatelessWidget {
+class _DetailBody extends ConsumerWidget {
   const _DetailBody({required this.item});
 
   final Item item;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
 
@@ -126,10 +131,258 @@ class _DetailBody extends StatelessWidget {
                     item.description,
                     style: theme.textTheme.bodyMedium?.copyWith(height: 1.6),
                   ),
+                  if (item.type == ItemType.found) ...[
+                    const SizedBox(height: 24),
+                    _ClaimSection(item: item),
+                  ],
                 ],
               ),
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ClaimSection extends ConsumerWidget {
+  const _ClaimSection({required this.item});
+
+  final Item item;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final user = ref.watch(currentUserProvider);
+    if (user == null) {
+      return const SizedBox.shrink();
+    }
+    if (item.reporterId == user.id) {
+      return _OwnerClaimPanel(item: item);
+    }
+    return _VisitorClaimPanel(item: item);
+  }
+}
+
+class _OwnerClaimPanel extends ConsumerWidget {
+  const _OwnerClaimPanel({required this.item});
+
+  final Item item;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final claims = ref.watch(itemClaimsProvider(item.id));
+    final list = claims.value;
+    final scheme = Theme.of(context).colorScheme;
+
+    final String summary;
+    if (claims.isLoading) {
+      summary = 'Memuat klaim...';
+    } else if (list != null) {
+      summary = _summary(list);
+    } else {
+      summary = 'Gagal memuat klaim barang ini.';
+    }
+
+    final Widget? action;
+    if (!claims.isLoading && list != null && list.isNotEmpty) {
+      action = FilledButton.tonalIcon(
+        onPressed: () => context.push(Routes.itemClaimsFor(item.id)),
+        icon: const Icon(Icons.fact_check_outlined, size: 18),
+        label: const Text('Kelola klaim'),
+      );
+    } else if (!claims.isLoading && list == null && claims.hasError) {
+      action = OutlinedButton.icon(
+        onPressed: () => ref.invalidate(itemClaimsProvider(item.id)),
+        icon: const Icon(Icons.refresh_rounded, size: 18),
+        label: const Text('Coba lagi'),
+      );
+    } else {
+      action = null;
+    }
+
+    return _ClaimCard(
+      icon: Icons.fact_check_outlined,
+      tint: scheme.primary,
+      title: 'Klaim masuk',
+      message: summary,
+      action: action,
+    );
+  }
+
+  String _summary(List<Claim> claims) {
+    if (claims.isEmpty) {
+      return 'Belum ada yang mengklaim barang ini.';
+    }
+    final pending = claims
+        .where((claim) => claim.status == ClaimStatus.pending)
+        .length;
+    if (pending > 0) {
+      return '$pending klaim menunggu keputusanmu.';
+    }
+    if (item.status == ItemStatus.claimed) {
+      return 'Barang sudah diklaim.';
+    }
+    return '${claims.length} klaim sudah diproses.';
+  }
+}
+
+class _VisitorClaimPanel extends ConsumerWidget {
+  const _VisitorClaimPanel({required this.item});
+
+  final Item item;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final claims = ref.watch(myClaimsProvider);
+    final list = claims.value;
+
+    if (claims.isLoading) {
+      return const _ClaimCard(
+        icon: Icons.hourglass_empty_rounded,
+        tint: AppColors.seed,
+        title: 'Memeriksa status klaim...',
+        message: 'Sebentar, kami sedang memeriksa apakah kamu sudah pernah mengklaim barang ini.',
+      );
+    }
+
+    if (list == null) {
+      return _ClaimCard(
+        icon: Icons.error_outline_rounded,
+        tint: Theme.of(context).colorScheme.error,
+        title: 'Gagal memeriksa status klaim',
+        message: 'Terjadi kesalahan saat memuat klaimmu.',
+        action: OutlinedButton.icon(
+          onPressed: () => ref.invalidate(myClaimsProvider),
+          icon: const Icon(Icons.refresh_rounded, size: 18),
+          label: const Text('Coba lagi'),
+        ),
+      );
+    }
+
+    Claim? mine;
+    for (final claim in list) {
+      if (claim.itemId == item.id) {
+        mine = claim;
+        break;
+      }
+    }
+
+    if (mine != null && mine.status == ClaimStatus.approved) {
+      return _ClaimCard(
+        icon: mine.status.icon,
+        tint: mine.status.color,
+        title: 'Klaim kamu disetujui',
+        message:
+            'Pelapor menyetujui klaimmu. Segera ambil barang di ${item.location}.',
+        action: OutlinedButton.icon(
+          onPressed: () => context.push(Routes.myClaims),
+          icon: const Icon(Icons.fact_check_outlined, size: 18),
+          label: const Text('Lihat klaim saya'),
+        ),
+      );
+    }
+
+    if (mine != null && mine.status == ClaimStatus.pending) {
+      return _ClaimCard(
+        icon: mine.status.icon,
+        tint: mine.status.color,
+        title: 'Klaim sedang ditinjau',
+        message:
+            'Pengajuan klaimmu sudah dikirim dan menunggu respons pelapor.',
+        action: OutlinedButton.icon(
+          onPressed: () => context.push(Routes.myClaims),
+          icon: const Icon(Icons.fact_check_outlined, size: 18),
+          label: const Text('Lihat klaim saya'),
+        ),
+      );
+    }
+
+    if (item.status != ItemStatus.open) {
+      return const _ClaimCard(
+        icon: Icons.lock_outline_rounded,
+        tint: Color(0xFF64748B),
+        title: 'Barang sudah tidak bisa diklaim',
+        message: 'Barang ini sudah diklaim atau dikembalikan ke pemiliknya.',
+      );
+    }
+
+    final rejected = mine?.status == ClaimStatus.rejected;
+    return _ClaimCard(
+      icon: rejected ? Icons.info_outline_rounded : Icons.fact_check_outlined,
+      tint: rejected
+          ? ClaimStatus.rejected.color
+          : Theme.of(context).colorScheme.primary,
+      title: rejected ? 'Klaim sebelumnya ditolak' : 'Barang ini milikmu?',
+      message: rejected
+          ? 'Pelapor menolak klaimmu. Kamu bisa mengajukan klaim lagi dengan bukti yang lebih jelas.'
+          : 'Ajukan klaim dengan menjelaskan ciri-ciri barang agar pelapor yakin.',
+      action: FilledButton.icon(
+        onPressed: () => context.push(Routes.claim(item.id)),
+        icon: const Icon(Icons.fact_check_outlined, size: 18),
+        label: Text(rejected ? 'Ajukan klaim lagi' : 'Ajukan klaim'),
+      ),
+    );
+  }
+}
+
+class _ClaimCard extends StatelessWidget {
+  const _ClaimCard({
+    required this.icon,
+    required this.tint,
+    required this.title,
+    required this.message,
+    this.action,
+  });
+
+  final IconData icon;
+  final Color tint;
+  final String title;
+  final String message;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final actionWidget = action;
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: tint.withValues(alpha: 0.07),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: tint.withValues(alpha: 0.22)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: tint.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(icon, size: 20, color: tint),
+              ),
+              const SizedBox(width: 12),
+              Expanded(child: Text(title, style: theme.textTheme.titleMedium)),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(
+            message,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: scheme.onSurfaceVariant,
+              height: 1.5,
+            ),
+          ),
+          if (actionWidget != null) ...[
+            const SizedBox(height: 14),
+            SizedBox(width: double.infinity, child: actionWidget),
+          ],
         ],
       ),
     );

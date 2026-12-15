@@ -14,9 +14,9 @@ import 'package:laporin/features/items/domain/item.dart';
 import 'package:laporin/features/items/domain/item_draft.dart';
 import 'package:laporin/features/items/domain/item_exception.dart';
 import 'package:laporin/features/items/domain/item_query.dart';
-import 'package:laporin/features/reports/data/image_picker_service.dart';
-import 'package:laporin/features/reports/data/reports_providers.dart';
-import 'package:laporin/features/reports/domain/picked_image.dart';
+import 'package:laporin/core/media/image_picker_service.dart';
+import 'package:laporin/core/media/media_providers.dart';
+import 'package:laporin/core/media/picked_image.dart';
 
 import '../helpers/auth_test_helpers.dart';
 
@@ -115,6 +115,11 @@ class _FailingItemRepository implements ItemRepository {
 
   @override
   Future<List<Item>> fetchMyItems() async => const [];
+
+  @override
+  Future<Item> updateItemStatus(int id, ItemStatus status) async {
+    throw const ItemException('Laporan gagal disimpan');
+  }
 }
 
 void main() {
@@ -155,7 +160,7 @@ void main() {
   }
 
   Future<MemoryStorage> signedInStorage({
-    String email = 'budi@example.com',
+    String email = 'dewi@example.com',
   }) async {
     final storage = MemoryStorage();
     await createAuthRepository(storage)
@@ -340,7 +345,7 @@ void main() {
   });
 
   testWidgets('laporan saya kosong mengarahkan ke form lapor', (tester) async {
-    final storage = await signedInStorage(email: 'siti@example.com');
+    final storage = await signedInStorage();
     await pumpApp(tester, storage: storage);
 
     await tester.tap(find.byTooltip('Laporan saya'));

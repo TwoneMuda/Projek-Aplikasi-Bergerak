@@ -10,8 +10,8 @@ import 'package:laporin/features/items/domain/item.dart';
 import 'package:laporin/features/items/domain/item_draft.dart';
 import 'package:laporin/features/items/domain/item_exception.dart';
 import 'package:laporin/features/items/presentation/item_style.dart';
-import 'package:laporin/features/reports/data/reports_providers.dart';
-import 'package:laporin/features/reports/domain/picked_image.dart';
+import 'package:laporin/core/media/picked_image.dart';
+import 'package:laporin/core/widgets/photo_picker_field.dart';
 import 'package:laporin/features/reports/presentation/report_validators.dart';
 
 class ReportFormPage extends ConsumerStatefulWidget {
@@ -32,11 +32,9 @@ class _ReportFormPageState extends ConsumerState<ReportFormPage> {
   int? _categoryId;
   DateTime? _date;
   PickedImage? _image;
-  String? _imageError;
 
   bool _submitted = false;
   bool _saving = false;
-  bool _picking = false;
   String? _error;
 
   @override
@@ -113,95 +111,6 @@ class _ReportFormPageState extends ConsumerState<ReportFormPage> {
     }
   }
 
-  Future<void> _pickImage() async {
-    if (_saving || _picking) {
-      return;
-    }
-    FocusScope.of(context).unfocus();
-
-    final source = await showModalBottomSheet<ImageSourceOption>(
-      context: context,
-      builder: (sheetContext) {
-        final scheme = Theme.of(sheetContext).colorScheme;
-        return SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                ListTile(
-                  leading: Icon(
-                    Icons.photo_camera_outlined,
-                    color: scheme.primary,
-                  ),
-                  title: const Text('Kamera'),
-                  subtitle: const Text('Ambil foto langsung'),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  onTap: () =>
-                      Navigator.of(sheetContext).pop(ImageSourceOption.camera),
-                ),
-                ListTile(
-                  leading: Icon(
-                    Icons.photo_library_outlined,
-                    color: scheme.primary,
-                  ),
-                  title: const Text('Galeri'),
-                  subtitle: const Text('Pilih dari galeri'),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  onTap: () =>
-                      Navigator.of(sheetContext).pop(ImageSourceOption.gallery),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-    if (source == null || !mounted) {
-      return;
-    }
-
-    setState(() => _picking = true);
-    try {
-      final picked = await ref
-          .read(imagePickerServiceProvider)
-          .pickImage(source);
-      if (!mounted) {
-        return;
-      }
-      if (picked == null) {
-        setState(() => _picking = false);
-        return;
-      }
-      final error = validateReportImage(picked);
-      setState(() {
-        _picking = false;
-        _imageError = error;
-        _image = error == null ? picked : null;
-      });
-    } catch (_) {
-      if (!mounted) {
-        return;
-      }
-      setState(() {
-        _picking = false;
-        _imageError = 'Gagal mengambil foto. Coba lagi.';
-      });
-    }
-  }
-
-  void _removeImage() {
-    setState(() {
-      _image = null;
-      _imageError = null;
-    });
-  }
-
   Future<void> _submit() async {
     if (_saving) {
       return;
@@ -213,7 +122,7 @@ class _ReportFormPageState extends ConsumerState<ReportFormPage> {
     });
 
     final formValid = _formKey.currentState!.validate();
-    if (!formValid || _type == null || _imageError != null) {
+    if (!formValid || _type == null) {
       return;
     }
 
@@ -404,12 +313,10 @@ class _ReportFormPageState extends ConsumerState<ReportFormPage> {
                   ],
                 ),
                 const SizedBox(height: 10),
-                _PhotoField(
-                  image: _image,
-                  picking: _picking,
-                  errorText: _imageError,
-                  onPick: _saving ? null : _pickImage,
-                  onRemove: _saving || _picking ? null : _removeImage,
+                PhotoPickerField(
+                  value: _image,
+                  enabled: !_saving,
+                  onChanged: (image) => setState(() => _image = image),
                 ),
                 const SizedBox(height: 24),
                 if (_error != null) ...[
@@ -596,196 +503,6 @@ class _CategoryField extends ConsumerWidget {
                   child: const Text('Coba lagi'),
                 ),
               ],
-            ),
-          ),
-      ],
-    );
-  }
-}
-
-class _PhotoField extends StatelessWidget {
-  const _PhotoField({
-    required this.image,
-    required this.picking,
-    required this.errorText,
-    required this.onPick,
-    required this.onRemove,
-  });
-
-  final PickedImage? image;
-  final bool picking;
-  final String? errorText;
-  final VoidCallback? onPick;
-  final VoidCallback? onRemove;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final current = image;
-
-    if (current == null) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Material(
-            color: scheme.primary.withValues(alpha: 0.04),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-              side: BorderSide(
-                color: errorText != null ? scheme.error : scheme.outlineVariant,
-              ),
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: picking ? null : onPick,
-              child: SizedBox(
-                height: 132,
-                width: double.infinity,
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    if (picking)
-                      const SizedBox(
-                        width: 24,
-                        height: 24,
-                        child: CircularProgressIndicator(strokeWidth: 2.4),
-                      )
-                    else
-                      Icon(
-                        Icons.add_photo_alternate_outlined,
-                        size: 28,
-                        color: scheme.primary,
-                      ),
-                    const SizedBox(height: 8),
-                    Text(
-                      picking ? 'Memuat foto...' : 'Tambah foto',
-                      style: theme.textTheme.labelLarge?.copyWith(
-                        color: scheme.primary,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      'JPG, PNG, atau WEBP · maks. 5 MB',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          if (errorText != null) ...[
-            const SizedBox(height: 4),
-            Row(
-              children: [
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.only(left: 4),
-                    child: Text(
-                      errorText!,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: scheme.error,
-                      ),
-                    ),
-                  ),
-                ),
-                TextButton(onPressed: onRemove, child: const Text('Abaikan')),
-              ],
-            ),
-          ],
-        ],
-      );
-    }
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(16),
-          child: Stack(
-            children: [
-              Image.memory(
-                current.bytes,
-                width: double.infinity,
-                height: 190,
-                fit: BoxFit.cover,
-                gaplessPlayback: true,
-                errorBuilder: (context, error, stackTrace) => Container(
-                  width: double.infinity,
-                  height: 190,
-                  color: scheme.surfaceContainerHighest,
-                  child: Icon(
-                    Icons.broken_image_outlined,
-                    size: 36,
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
-              ),
-              if (picking)
-                Positioned.fill(
-                  child: ColoredBox(
-                    color: Colors.black.withValues(alpha: 0.35),
-                    child: const Center(
-                      child: SizedBox(
-                        width: 24,
-                        height: 24,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2.4,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              Positioned(
-                top: 8,
-                right: 8,
-                child: Material(
-                  color: Colors.black.withValues(alpha: 0.55),
-                  shape: const CircleBorder(),
-                  clipBehavior: Clip.antiAlias,
-                  child: IconButton(
-                    onPressed: picking ? null : onRemove,
-                    icon: const Icon(
-                      Icons.close_rounded,
-                      color: Colors.white,
-                      size: 20,
-                    ),
-                    tooltip: 'Hapus foto',
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 4),
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                current.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: scheme.onSurfaceVariant,
-                ),
-              ),
-            ),
-            TextButton.icon(
-              onPressed: picking ? null : onPick,
-              icon: const Icon(Icons.swap_horiz_rounded, size: 18),
-              label: const Text('Ganti foto'),
-            ),
-          ],
-        ),
-        if (errorText != null)
-          Padding(
-            padding: const EdgeInsets.only(left: 4, top: 2),
-            child: Text(
-              errorText!,
-              style: theme.textTheme.bodySmall?.copyWith(color: scheme.error),
             ),
           ),
       ],
