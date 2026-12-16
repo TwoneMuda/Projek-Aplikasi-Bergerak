@@ -11,7 +11,6 @@ import 'package:laporin/core/media/picked_image.dart';
 import 'package:laporin/core/storage/key_value_storage.dart';
 import 'package:laporin/features/auth/data/auth_providers.dart';
 import 'package:laporin/features/auth/data/mock_auth_repository.dart';
-import 'package:laporin/features/claims/data/claim_providers.dart';
 import 'package:laporin/features/claims/data/claim_repository.dart';
 import 'package:laporin/features/claims/domain/claim.dart';
 import 'package:laporin/features/claims/domain/claim_exception.dart';
@@ -113,6 +112,7 @@ class _FailingClaimRepository implements ClaimRepository {
     required int itemId,
     required String message,
     Uint8List? evidenceBytes,
+    String? evidenceName,
   }) async {
     throw const ClaimException('Klaim gagal dikirim');
   }
@@ -150,10 +150,9 @@ void main() {
             createAuthRepository(storage),
           ),
           ...mockCatalogOverrides(),
+          ...mockClaimOverrides(claimRepository: claimRepository),
           if (picker != null)
             imagePickerServiceProvider.overrideWithValue(picker),
-          if (claimRepository != null)
-            claimRepositoryProvider.overrideWithValue(claimRepository),
         ],
         child: const LaporinApp(),
       ),

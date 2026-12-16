@@ -73,6 +73,7 @@ class _ClaimFormPageState extends ConsumerState<ClaimFormPage> {
             itemId: item.id,
             message: _messageController.text.trim(),
             evidenceBytes: _evidence?.bytes,
+            evidenceName: _evidence?.name,
           );
       ref.invalidate(myClaimsProvider);
       ref.invalidate(itemClaimsProvider(item.id));

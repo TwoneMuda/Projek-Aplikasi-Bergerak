@@ -325,6 +325,8 @@ class _ClaimCard extends StatelessWidget {
     final approving = processing?.claimId == claim.id && processing!.approve;
     final rejecting = processing?.claimId == claim.id && !processing!.approve;
     final evidence = claim.evidenceBytes;
+    final evidenceUrl = claim.evidenceUrl;
+    final hasEvidence = evidence != null || evidenceUrl != null;
     final initial = claim.userName.trim().isEmpty
         ? '?'
         : claim.userName.trim().substring(0, 1).toUpperCase();
@@ -383,25 +385,27 @@ class _ClaimCard extends StatelessWidget {
             claim.message,
             style: theme.textTheme.bodyMedium?.copyWith(height: 1.5),
           ),
-          if (evidence != null) ...[
+          if (hasEvidence) ...[
             const SizedBox(height: 12),
             ClipRRect(
               borderRadius: BorderRadius.circular(12),
-              child: Image.memory(
-                evidence,
-                width: double.infinity,
-                height: 170,
-                fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) => Container(
-                  width: double.infinity,
-                  height: 80,
-                  color: scheme.surfaceContainerHighest,
-                  child: Icon(
-                    Icons.broken_image_outlined,
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
-              ),
+              child: evidence != null
+                  ? Image.memory(
+                      evidence,
+                      width: double.infinity,
+                      height: 170,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) =>
+                          _brokenEvidence(scheme),
+                    )
+                  : Image.network(
+                      evidenceUrl!,
+                      width: double.infinity,
+                      height: 170,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) =>
+                          _brokenEvidence(scheme),
+                    ),
             ),
           ],
           if (claim.status == ClaimStatus.pending) ...[
@@ -450,6 +454,15 @@ class _ClaimCard extends StatelessWidget {
           ],
         ],
       ),
+    );
+  }
+
+  Widget _brokenEvidence(ColorScheme scheme) {
+    return Container(
+      width: double.infinity,
+      height: 80,
+      color: scheme.surfaceContainerHighest,
+      child: Icon(Icons.broken_image_outlined, color: scheme.onSurfaceVariant),
     );
   }
 }

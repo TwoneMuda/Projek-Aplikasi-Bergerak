@@ -30,6 +30,7 @@ void main() {
           storageProvider.overrideWithValue(store),
           authRepositoryProvider.overrideWithValue(createRepository(store)),
           ...mockCatalogOverrides(),
+          ...mockClaimOverrides(),
         ],
         child: const LaporinApp(),
       ),

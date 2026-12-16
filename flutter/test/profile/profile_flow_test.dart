@@ -84,6 +84,7 @@ void main() {
             authRepository ?? createAuthRepository(storage),
           ),
           ...mockCatalogOverrides(),
+          ...mockClaimOverrides(),
         ],
         child: const LaporinApp(),
       ),

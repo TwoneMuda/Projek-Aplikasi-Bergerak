@@ -11,6 +11,7 @@ abstract interface class ClaimRepository {
     required int itemId,
     required String message,
     Uint8List? evidenceBytes,
+    String? evidenceName,
   });
 
   Future<Claim> updateClaimStatus(int claimId, ClaimStatus status);

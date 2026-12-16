@@ -22,6 +22,7 @@ void main() {
           const SignedInAuthRepository(),
         ),
         ...mockCatalogOverrides(),
+        ...mockClaimOverrides(),
       ],
       child: const LaporinApp(),
     );

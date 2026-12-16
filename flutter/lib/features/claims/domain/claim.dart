@@ -16,6 +16,7 @@ class Claim {
     required this.updatedAt,
     this.item,
     this.evidenceBytes,
+    this.evidenceUrl,
   });
 
   final int id;
@@ -28,6 +29,7 @@ class Claim {
   final DateTime updatedAt;
   final Item? item;
   final Uint8List? evidenceBytes;
+  final String? evidenceUrl;
 
   Claim copyWith({ClaimStatus? status, DateTime? updatedAt, Item? item}) {
     return Claim(
@@ -41,6 +43,7 @@ class Claim {
       updatedAt: updatedAt ?? this.updatedAt,
       item: item ?? this.item,
       evidenceBytes: evidenceBytes,
+      evidenceUrl: evidenceUrl,
     );
   }
 }
