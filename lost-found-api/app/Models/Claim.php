@@ -41,6 +41,6 @@ class Claim extends Model
      */
     protected function evidenceUrl(): Attribute
     {
-        return Attribute::get(fn () => $this->evidence ? asset('storage/'.$this->evidence) : null);
+        return Attribute::get(fn () => $this->evidence ? asset('api/files/'.$this->evidence) : null);
     }
 }

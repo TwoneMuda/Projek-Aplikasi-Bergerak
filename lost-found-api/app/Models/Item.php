@@ -19,6 +19,10 @@ class Item extends Model
 
     public const STATUSES = ['open', 'claimed', 'returned'];
 
+    protected $attributes = [
+        'status' => 'open',
+    ];
+
     /**
      * Get the attributes that should be cast.
      *
@@ -61,7 +65,7 @@ class Item extends Model
      */
     protected function imageUrl(): Attribute
     {
-        return Attribute::get(fn () => $this->image ? asset('storage/'.$this->image) : null);
+        return Attribute::get(fn () => $this->image ? asset('api/files/'.$this->image) : null);
     }
 
     /**
