@@ -11,12 +11,12 @@ Setiap fitur diselesaikan penuh lebih dulu, mulai dari model, data, tampilan, sa
 | Fitur | Cakupan | Status |
 | --- | --- | --- |
 | Fondasi | Tema, routing, widget dasar | Selesai |
-| Autentikasi | Daftar akun, masuk, sesi tersimpan, keluar | Selesai |
-| Beranda & detail barang | Daftar barang, pencarian, filter tipe dan kategori, halaman detail | Selesai |
-| Lapor barang | Form laporan hilang/temuan, unggah foto, laporan saya | Selesai |
-| Klaim barang | Ajukan klaim dengan bukti, kelola klaim masuk, pantau status di klaim saya | Selesai |
-| Profil | Lihat dan ubah data diri, ganti password, pengaturan tema | Selesai |
-| Integrasi API | Sambung ke Laravel API | Berikutnya |
+| Autentikasi | Daftar akun, masuk, sesi tersimpan, keluar lewat API | Selesai |
+| Beranda & detail barang | Daftar barang, pencarian, filter tipe dan kategori, halaman detail lewat API | Selesai |
+| Lapor barang | Form laporan hilang/temuan, unggah foto, laporan saya lewat API | Selesai |
+| Klaim barang | Ajukan klaim dengan bukti, kelola klaim masuk, pantau status di klaim saya | Selesai (mock) |
+| Profil | Lihat dan ubah data diri, ganti password, pengaturan tema | Selesai (API) |
+| Integrasi API klaim | Sambungkan klaim ke Laravel API | Berikutnya |
 
 ## Tangkapan layar
 
@@ -38,16 +38,16 @@ Setiap fitur diselesaikan penuh lebih dulu, mulai dari model, data, tampilan, sa
 
 ## Data demo
 
-Data masih mock dan disimpan lokal di perangkat.
+Autentikasi, katalog barang, laporan, dan profil memakai Laravel API di `lost-found-api/`. Data klaim masih mock dan disimpan lokal di perangkat.
 
 - Email: `budi@example.com`
 - Password: `password`
 
-Akun seed lain: `siti@example.com`, `andi@example.com`, `dewi@example.com` (password sama). Akun hasil registrasi, sesi aktif, laporan yang dibuat pengguna, dan data klaim juga tersimpan di perangkat.
+Akun seed lain: `siti@example.com`, `andi@example.com`, `dewi@example.com` (password sama). Token sesi, pilihan tema, dan data klaim tersimpan di perangkat.
 
 Aturan form lapor mengikuti backend: judul maks. 255 karakter, deskripsi maks. 5000 karakter, lokasi maks. 255 karakter, tanggal format `Y-m-d`, serta foto opsional JPG/JPEG/PNG/WEBP maks. 5 MB.
 
-Aturan klaim: klaim hanya bisa diajukan untuk barang temuan berstatus terbuka, tidak bisa mengklaim laporan sendiri, dan satu pengguna hanya punya satu klaim aktif per barang. Pesan klaim maks. 1000 karakter dengan foto bukti opsional (aturan foto sama dengan form lapor). Pelapor bisa menyetujui atau menolak klaim; menyetujui klaim mengubah status barang menjadi Diklaim dan otomatis menolak klaim lain yang masih menunggu.
+Aturan klaim: klaim hanya bisa diajukan untuk barang temuan berstatus terbuka, tidak bisa mengklaim laporan sendiri, dan satu pengguna hanya punya satu klaim aktif per barang. Pesan klaim maks. 1000 karakter dengan foto bukti opsional (aturan foto sama dengan form lapor). Pelapor bisa menyetujui atau menolak klaim; menyetujui klaim mengubah status barang menjadi Diklaim dan otomatis menolak klaim lain yang masih menunggu. Tahap ini klaim masih disimpan lokal, sedangkan perubahan status barang tetap dikirim ke API.
 
 Contoh data klaim untuk demo:
 
@@ -55,13 +55,28 @@ Contoh data klaim untuk demo:
 - Masuk sebagai `siti@example.com`: "Botol minum stainless" miliknya punya klaim menunggu dari Budi.
 - Masuk sebagai `dewi@example.com`: belum punya klaim, jadi bisa langsung mencoba mengajukan klaim pada barang temuan yang masih terbuka.
 
-Profil dibuka lewat tombol avatar di beranda. Perubahan data diri (nama maks. 255 karakter, email unik maks. 255 karakter, nomor telepon maks. 20 karakter) dan password (minimal 8 karakter, tidak sama dengan password saat ini) langsung tersimpan di perangkat dan dipakai saat masuk berikutnya. Pilihan tema (Sistem, Terang, Gelap) juga tersimpan di perangkat. Endpoint profil belum tersedia di backend, jadi alur ini masih mock dengan aturan validasi yang sama.
+Profil dibuka lewat tombol avatar di beranda. Perubahan data diri (nama maks. 255 karakter, email unik maks. 255 karakter, nomor telepon maks. 20 karakter) dan password (minimal 8 karakter, tidak sama dengan password saat ini) dikirim ke API dan sesi lokal ikut diperbarui. Pilihan tema (Sistem, Terang, Gelap) tersimpan di perangkat.
 
 ## Menjalankan
+
+Jalankan backend lebih dulu:
+
+```sh
+cd lost-found-api
+php artisan serve
+```
+
+Lalu jalankan aplikasi:
 
 ```sh
 flutter pub get
 flutter run
+```
+
+Alamat API bawaan: `http://127.0.0.1:8000/api` untuk web dan `http://10.0.2.2:8000/api` untuk emulator Android. Untuk perangkat fisik atau alamat lain, timpa lewat:
+
+```sh
+flutter run --dart-define=API_BASE_URL=http://192.168.1.10:8000/api
 ```
 
 Preview lewat browser (tanpa Android SDK):
@@ -89,6 +104,7 @@ flutter test
 lib/
   app/                  konfigurasi aplikasi, routing, dan penjaga sesi
   core/
+    api/                klien HTTP, konfigurasi alamat API, provider
     media/              layanan kamera/galeri, model foto, validasi foto
     storage/            penyimpanan lokal bersama
     theme/              warna dan tema
@@ -96,7 +112,7 @@ lib/
     widgets/            widget bersama (termasuk pemilih foto)
   features/
     auth/
-      data/             repository, mock auth, provider
+      data/             repository API & mock, sesi, provider
       domain/           model pengguna dan error autentikasi
       presentation/     halaman masuk, daftar, splash, validator
     claims/
@@ -104,7 +120,7 @@ lib/
       domain/           model klaim dan error klaim
       presentation/     ajukan klaim, kelola klaim, klaim saya, validator
     items/
-      data/             repository, mock katalog, provider Riverpod
+      data/             repository API & mock katalog, provider Riverpod
       domain/           model, draft, dan query
       presentation/     halaman beranda, detail, dan widget
     profile/
@@ -119,6 +135,7 @@ lib/
 - Flutter 3.47 / Dart 3.13
 - flutter_riverpod
 - go_router
+- http
 - shared_preferences
 - image_picker
 - intl

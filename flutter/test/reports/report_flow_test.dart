@@ -9,7 +9,6 @@ import 'package:laporin/core/storage/key_value_storage.dart';
 import 'package:laporin/features/auth/data/auth_providers.dart';
 import 'package:laporin/features/auth/data/mock_auth_repository.dart';
 import 'package:laporin/features/items/data/item_repository.dart';
-import 'package:laporin/features/items/data/providers.dart';
 import 'package:laporin/features/items/domain/item.dart';
 import 'package:laporin/features/items/domain/item_draft.dart';
 import 'package:laporin/features/items/domain/item_exception.dart';
@@ -148,10 +147,9 @@ void main() {
           authRepositoryProvider.overrideWithValue(
             createAuthRepository(storage),
           ),
+          ...mockCatalogOverrides(itemRepository: itemRepository),
           if (picker != null)
             imagePickerServiceProvider.overrideWithValue(picker),
-          if (itemRepository != null)
-            itemRepositoryProvider.overrideWithValue(itemRepository),
         ],
         child: const LaporinApp(),
       ),

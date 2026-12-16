@@ -1,6 +1,11 @@
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:laporin/core/storage/key_value_storage.dart';
+import 'package:laporin/features/auth/data/auth_providers.dart';
 import 'package:laporin/features/auth/data/auth_repository.dart';
 import 'package:laporin/features/auth/domain/auth_user.dart';
+import 'package:laporin/features/items/data/item_repository.dart';
+import 'package:laporin/features/items/data/mock_item_repository.dart';
+import 'package:laporin/features/items/data/providers.dart';
 
 class MemoryStorage implements KeyValueStorage {
   final Map<String, String> values = {};
@@ -67,4 +72,22 @@ class SignedInAuthRepository implements AuthRepository {
     required String currentPassword,
     required String newPassword,
   }) async {}
+}
+
+List<Override> mockCatalogOverrides({ItemRepository? itemRepository}) {
+  return [
+    if (itemRepository != null)
+      itemRepositoryProvider.overrideWithValue(itemRepository)
+    else
+      itemRepositoryProvider.overrideWith(
+        (ref) => MockItemRepository(
+          latency: Duration.zero,
+          currentUser: () => ref.read(currentUserProvider),
+          storage: ref.watch(storageProvider),
+        ),
+      ),
+    categoryRepositoryProvider.overrideWithValue(
+      const MockCategoryRepository(),
+    ),
+  ];
 }

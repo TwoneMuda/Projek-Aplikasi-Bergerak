@@ -1,11 +1,15 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:laporin/core/api/api_providers.dart';
 import 'package:laporin/core/storage/key_value_storage.dart';
+import 'package:laporin/features/auth/data/api_auth_repository.dart';
 import 'package:laporin/features/auth/data/auth_repository.dart';
-import 'package:laporin/features/auth/data/mock_auth_repository.dart';
 import 'package:laporin/features/auth/domain/auth_user.dart';
 
 final authRepositoryProvider = Provider<AuthRepository>((ref) {
-  return MockAuthRepository(storage: ref.watch(storageProvider));
+  return ApiAuthRepository(
+    client: ref.watch(apiClientProvider),
+    storage: ref.watch(storageProvider),
+  );
 });
 
 class AuthController extends AsyncNotifier<AuthUser?> {

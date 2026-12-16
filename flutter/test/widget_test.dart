@@ -21,6 +21,7 @@ void main() {
         authRepositoryProvider.overrideWithValue(
           const SignedInAuthRepository(),
         ),
+        ...mockCatalogOverrides(),
       ],
       child: const LaporinApp(),
     );

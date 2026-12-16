@@ -83,6 +83,7 @@ void main() {
           authRepositoryProvider.overrideWithValue(
             authRepository ?? createAuthRepository(storage),
           ),
+          ...mockCatalogOverrides(),
         ],
         child: const LaporinApp(),
       ),

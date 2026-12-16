@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:laporin/core/storage/key_value_storage.dart';
 import 'package:laporin/features/auth/data/auth_repository.dart';
+import 'package:laporin/features/auth/data/auth_session.dart';
 import 'package:laporin/features/auth/domain/auth_exception.dart';
 import 'package:laporin/features/auth/domain/auth_user.dart';
 
@@ -12,7 +13,7 @@ class MockAuthRepository implements AuthRepository {
     this.restoreLatency = const Duration(milliseconds: 300),
   });
 
-  static const sessionKey = 'laporin.auth.session';
+  static const sessionKey = authSessionKey;
   static const _accountsKey = 'laporin.auth.accounts';
   static const _overridesKey = 'laporin.auth.overrides';
 

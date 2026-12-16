@@ -149,6 +149,7 @@ void main() {
           authRepositoryProvider.overrideWithValue(
             createAuthRepository(storage),
           ),
+          ...mockCatalogOverrides(),
           if (picker != null)
             imagePickerServiceProvider.overrideWithValue(picker),
           if (claimRepository != null)

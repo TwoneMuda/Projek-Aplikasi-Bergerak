@@ -1,22 +1,19 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:laporin/core/storage/key_value_storage.dart';
+import 'package:laporin/core/api/api_providers.dart';
 import 'package:laporin/features/auth/data/auth_providers.dart';
+import 'package:laporin/features/items/data/api_item_repository.dart';
 import 'package:laporin/features/items/data/item_repository.dart';
-import 'package:laporin/features/items/data/mock_item_repository.dart';
 import 'package:laporin/features/items/domain/category.dart';
 import 'package:laporin/features/items/domain/item.dart';
 import 'package:laporin/features/items/domain/item_query.dart';
 
 final itemRepositoryProvider = Provider<ItemRepository>((ref) {
-  return MockItemRepository(
-    currentUser: () => ref.read(currentUserProvider),
-    storage: ref.watch(storageProvider),
-  );
+  return ApiItemRepository(client: ref.watch(apiClientProvider));
 });
 
-final categoryRepositoryProvider = Provider<CategoryRepository>(
-  (ref) => const MockCategoryRepository(),
-);
+final categoryRepositoryProvider = Provider<CategoryRepository>((ref) {
+  return ApiCategoryRepository(client: ref.watch(apiClientProvider));
+});
 
 final categoriesProvider = FutureProvider<List<Category>>(
   (ref) => ref.watch(categoryRepositoryProvider).fetchCategories(),
