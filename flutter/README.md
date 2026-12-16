@@ -1,21 +1,8 @@
 # Laporin
 
-Aplikasi pelaporan barang hilang dan temuan untuk lingkungan kampus, dibangun dengan Flutter (Material 3), Riverpod, dan go_router.
+Aplikasi pelaporan barang hilang dan temuan untuk lingkungan kampus, dibangun dengan Flutter.
 
-## Cara pengembangan
 
-Setiap fitur diselesaikan penuh lebih dulu, mulai dari model, data, tampilan, sampai tes, sebelum lanjut ke fitur berikutnya. Fitur yang belum dikerjakan tidak ditampilkan di aplikasi.
-
-## Status fitur
-
-| Fitur | Cakupan | Status |
-| --- | --- | --- |
-| Fondasi | Tema, routing, widget dasar | Selesai |
-| Autentikasi | Daftar akun, masuk, sesi tersimpan, keluar lewat API | Selesai |
-| Beranda & detail barang | Daftar barang, pencarian, filter tipe dan kategori, halaman detail lewat API | Selesai |
-| Lapor barang | Form laporan hilang/temuan, unggah foto, laporan saya lewat API | Selesai |
-| Klaim barang | Ajukan klaim dengan bukti, kelola klaim masuk, pantau status di klaim saya lewat API | Selesai |
-| Profil | Lihat dan ubah data diri, ganti password, pengaturan tema | Selesai (API) |
 
 ## Tangkapan layar
 
