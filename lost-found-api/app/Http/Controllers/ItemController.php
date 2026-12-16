@@ -100,6 +100,7 @@ class ItemController extends Controller
         Gate::authorize('delete', $item);
 
         $this->deleteImage($item);
+        ClaimController::deleteEvidenceFiles($item);
         $item->delete(); // klaim terkait ikut terhapus karena foreign key cascade
 
         return ApiResponse::success(null, 'Barang berhasil dihapus');

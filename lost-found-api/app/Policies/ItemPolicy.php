@@ -24,6 +24,14 @@ class ItemPolicy
     }
 
     /**
+     * Hanya pemilik barang yang boleh melihat klaim masuk.
+     */
+    public function viewClaims(User $user, Item $item): bool
+    {
+        return $this->update($user, $item);
+    }
+
+    /**
      * Hanya pemilik barang yang boleh menghapusnya.
      */
     public function delete(User $user, Item $item): bool
