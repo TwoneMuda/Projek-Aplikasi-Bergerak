@@ -62,6 +62,9 @@ class SignedInAuthRepository implements AuthRepository {
   Future<void> logout() async {}
 
   @override
+  Future<void> clearSession() async {}
+
+  @override
   Future<AuthUser> updateProfile({
     required String name,
     required String email,

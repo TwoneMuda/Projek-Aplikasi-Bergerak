@@ -9,6 +9,7 @@ class ApiClient {
     required String baseUrl,
     http.Client? httpClient,
     this.tokenProvider,
+    this.onUnauthorized,
     this.timeout = const Duration(seconds: 20),
   }) : baseUrl = baseUrl.replaceAll(RegExp(r'/+$'), ''),
        _http = httpClient ?? http.Client();
@@ -18,6 +19,7 @@ class ApiClient {
 
   final String baseUrl;
   final Future<String?> Function()? tokenProvider;
+  final void Function()? onUnauthorized;
   final Duration timeout;
   final http.Client _http;
 
@@ -52,6 +54,7 @@ class ApiClient {
         ..files.addAll(files);
       final streamed = await _http.send(request).timeout(timeout);
       final response = await http.Response.fromStream(streamed);
+      _notifyIfUnauthorized(response, request.headers);
       return _decode(response);
     } on TimeoutException {
       throw const ApiException(_connectionError);
@@ -74,11 +77,22 @@ class ApiClient {
       }
       final streamed = await _http.send(request).timeout(timeout);
       final response = await http.Response.fromStream(streamed);
+      _notifyIfUnauthorized(response, request.headers);
       return _decode(response);
     } on TimeoutException {
       throw const ApiException(_connectionError);
     } on http.ClientException {
       throw const ApiException(_connectionError);
+    }
+  }
+
+  void _notifyIfUnauthorized(
+    http.Response response,
+    Map<String, String> requestHeaders,
+  ) {
+    if (response.statusCode == 401 &&
+        requestHeaders.containsKey('Authorization')) {
+      onUnauthorized?.call();
     }
   }
 

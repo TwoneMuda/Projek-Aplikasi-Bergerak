@@ -148,6 +148,9 @@ class MockAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<void> clearSession() => storage.delete(sessionKey);
+
+  @override
   Future<AuthUser> updateProfile({
     required String name,
     required String email,

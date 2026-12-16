@@ -12,9 +12,30 @@ final authRepositoryProvider = Provider<AuthRepository>((ref) {
   );
 });
 
+class SessionExpiredController extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void markExpired() => state = true;
+
+  void clear() => state = false;
+}
+
+final sessionExpiredProvider = NotifierProvider<SessionExpiredController, bool>(
+  SessionExpiredController.new,
+);
+
 class AuthController extends AsyncNotifier<AuthUser?> {
+  bool _expiring = false;
+  bool _loggingOut = false;
+
   @override
   Future<AuthUser?> build() {
+    ref.listen(unauthorizedProvider, (previous, next) {
+      if (previous != next) {
+        expireSession();
+      }
+    });
     return ref.watch(authRepositoryProvider).restoreSession();
   }
 
@@ -22,6 +43,7 @@ class AuthController extends AsyncNotifier<AuthUser?> {
     final user = await ref
         .read(authRepositoryProvider)
         .login(email: email, password: password);
+    ref.read(sessionExpiredProvider.notifier).clear();
     state = AsyncData(user);
   }
 
@@ -34,12 +56,34 @@ class AuthController extends AsyncNotifier<AuthUser?> {
     final user = await ref
         .read(authRepositoryProvider)
         .register(name: name, email: email, phone: phone, password: password);
+    ref.read(sessionExpiredProvider.notifier).clear();
     state = AsyncData(user);
   }
 
   Future<void> logout() async {
-    await ref.read(authRepositoryProvider).logout();
+    _loggingOut = true;
+    try {
+      await ref.read(authRepositoryProvider).logout();
+    } finally {
+      _loggingOut = false;
+    }
+    ref.read(sessionExpiredProvider.notifier).clear();
     state = const AsyncData(null);
+  }
+
+  Future<void> expireSession() async {
+    if (_expiring || _loggingOut || state.value == null) {
+      return;
+    }
+    _expiring = true;
+    try {
+      await ref.read(authRepositoryProvider).clearSession();
+    } catch (_) {
+    } finally {
+      ref.read(sessionExpiredProvider.notifier).markExpired();
+      state = const AsyncData(null);
+      _expiring = false;
+    }
   }
 
   Future<void> updateProfile({

@@ -11,11 +11,27 @@ final apiHttpClientProvider = Provider<http.Client>((ref) {
   return client;
 });
 
+class UnauthorizedController extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void notify() {
+    state++;
+  }
+}
+
+final unauthorizedProvider = NotifierProvider<UnauthorizedController, int>(
+  UnauthorizedController.new,
+);
+
 final apiClientProvider = Provider<ApiClient>((ref) {
   final storage = ref.watch(storageProvider);
   return ApiClient(
     baseUrl: ApiConfig.baseUrl,
     httpClient: ref.watch(apiHttpClientProvider),
     tokenProvider: () => readAuthToken(storage),
+    onUnauthorized: () {
+      ref.read(unauthorizedProvider.notifier).notify();
+    },
   );
 });

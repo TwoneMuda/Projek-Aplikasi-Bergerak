@@ -86,6 +86,9 @@ class ApiAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<void> clearSession() => storage.delete(authSessionKey);
+
+  @override
   Future<AuthUser> updateProfile({
     required String name,
     required String email,
