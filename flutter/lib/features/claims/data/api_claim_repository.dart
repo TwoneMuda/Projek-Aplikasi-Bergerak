@@ -103,13 +103,17 @@ class ApiClaimRepository implements ClaimRepository {
         throw const ClaimException('Sesi berakhir, silakan masuk lagi');
       }
       if (error.statusCode == 422) {
-        if (error.errorFor('message') != null) {
-          throw const ClaimException('Pesan klaim tidak valid');
+        final raw = error.fieldErrors;
+        final fields = <String, String>{};
+        if (raw.containsKey('message')) {
+          fields['message'] = 'Pesan klaim tidak valid';
         }
-        if (error.errorFor('evidence') != null) {
-          throw const ClaimException(
-            'Foto bukti tidak valid (maks. 5 MB, JPG/PNG/WEBP)',
-          );
+        if (raw.containsKey('evidence')) {
+          fields['evidence'] =
+              'Foto bukti tidak valid (maks. 5 MB, JPG/PNG/WEBP)';
+        }
+        if (fields.isNotEmpty) {
+          throw ClaimException(fields.values.first, fieldErrors: fields);
         }
       }
       throw ClaimException(error.message);

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:laporin/app/routes.dart';
+import 'package:laporin/core/errors/app_exception.dart';
 import 'package:laporin/core/widgets/empty_state.dart';
 import 'package:laporin/features/items/data/providers.dart';
 import 'package:laporin/features/items/domain/item.dart';
@@ -68,7 +69,11 @@ class MyReportsPage extends ConsumerWidget {
           EmptyState(
             icon: Icons.error_outline_rounded,
             title: 'Gagal memuat laporan',
-            message: 'Terjadi kesalahan saat mengambil laporanmu. Coba lagi sebentar.',
+            message: errorMessageFrom(
+              reports.error,
+              fallback:
+                  'Terjadi kesalahan saat mengambil laporanmu. Coba lagi.',
+            ),
             actionLabel: 'Coba lagi',
             onAction: () => ref.invalidate(myItemsProvider),
           ),

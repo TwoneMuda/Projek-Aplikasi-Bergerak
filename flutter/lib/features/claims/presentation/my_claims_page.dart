@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:laporin/app/routes.dart';
+import 'package:laporin/core/errors/app_exception.dart';
 import 'package:laporin/core/utils/formatters.dart';
 import 'package:laporin/core/widgets/empty_state.dart';
 import 'package:laporin/features/claims/data/claim_providers.dart';
@@ -69,8 +70,10 @@ class MyClaimsPage extends ConsumerWidget {
           EmptyState(
             icon: Icons.error_outline_rounded,
             title: 'Gagal memuat klaim',
-            message:
-                'Terjadi kesalahan saat mengambil klaimmu. Coba lagi sebentar.',
+            message: errorMessageFrom(
+              claims.error,
+              fallback: 'Terjadi kesalahan saat mengambil klaimmu. Coba lagi.',
+            ),
             actionLabel: 'Coba lagi',
             onAction: () => ref.invalidate(myClaimsProvider),
           ),

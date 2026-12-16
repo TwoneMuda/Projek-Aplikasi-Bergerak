@@ -240,6 +240,55 @@ void main() {
     },
   );
 
+  test(
+    'createItem memetakan semua error validasi ke field masing-masing',
+    () async {
+      final repository = createRepository((request) async {
+        return _json({
+          'success': false,
+          'message': 'Data yang dikirim tidak valid',
+          'data': {
+            'type': ['The selected type is invalid.'],
+            'category_id': ['The selected category id is invalid.'],
+            'title': ['The title field is required.'],
+            'description': ['The description field is required.'],
+            'location': ['The location field is required.'],
+            'date': ['The date field must match the format Y-m-d.'],
+            'image': ['The image field must be an image.'],
+          },
+        }, status: 422);
+      });
+
+      await expectLater(
+        repository.createItem(
+          ItemDraft(
+            type: ItemType.lost,
+            categoryId: 2,
+            title: 'Dompet',
+            description: 'Hilang di kantin.',
+            location: 'Kantin',
+            date: DateTime(2026, 12, 14),
+          ),
+        ),
+        throwsA(
+          isA<ItemException>().having(
+            (error) => error.fieldErrors,
+            'fieldErrors',
+            {
+              'title': 'Judul laporan tidak valid',
+              'description': 'Deskripsi tidak valid',
+              'location': 'Lokasi tidak valid',
+              'categoryId': 'Kategori tidak ditemukan',
+              'date': 'Tanggal tidak valid',
+              'type': 'Jenis laporan tidak valid',
+              'image': 'Foto barang tidak valid (maks. 5 MB, JPG/PNG/WEBP)',
+            },
+          ),
+        ),
+      );
+    },
+  );
+
   test('updateItemStatus memanggil PATCH status dan memetakan hasil', () async {
     final repository = createRepository((request) async {
       expect(request.method, 'PATCH');

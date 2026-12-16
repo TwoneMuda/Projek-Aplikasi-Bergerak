@@ -7,6 +7,7 @@ import 'package:laporin/core/storage/key_value_storage.dart';
 import 'package:laporin/features/auth/data/auth_providers.dart';
 import 'package:laporin/features/auth/data/auth_repository.dart';
 import 'package:laporin/features/auth/data/mock_auth_repository.dart';
+import 'package:laporin/features/auth/domain/auth_exception.dart';
 import 'package:laporin/features/auth/domain/auth_user.dart';
 import 'package:laporin/features/profile/data/theme_providers.dart';
 
@@ -58,6 +59,72 @@ class _FailingProfileRepository implements AuthRepository {
     required String newPassword,
   }) async {
     throw Exception('gagal');
+  }
+}
+
+class _FieldErrorProfileRepository implements AuthRepository {
+  static const _user = AuthUser(
+    id: 1,
+    name: 'Budi Santoso',
+    email: 'budi@example.com',
+    phone: '081234567801',
+  );
+
+  @override
+  Future<AuthUser?> restoreSession() async => _user;
+
+  @override
+  Future<AuthUser> login({
+    required String email,
+    required String password,
+  }) async => _user;
+
+  @override
+  Future<AuthUser> register({
+    required String name,
+    required String email,
+    required String phone,
+    required String password,
+  }) async => _user;
+
+  @override
+  Future<void> logout() async {}
+
+  @override
+  Future<void> clearSession() async {}
+
+  @override
+  Future<AuthUser> updateProfile({
+    required String name,
+    required String email,
+    required String phone,
+  }) async {
+    throw const AuthException(
+      'Email sudah terdaftar',
+      field: 'email',
+      fieldErrors: {
+        'name': 'Nama tidak valid',
+        'email': 'Email sudah terdaftar',
+        'phone': 'Nomor telepon tidak valid',
+      },
+    );
+  }
+
+  @override
+  Future<void> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    throw const AuthException(
+      'Password saat ini salah',
+      field: 'currentPassword',
+      fieldErrors: {
+        'currentPassword': 'Password saat ini salah',
+        'newPassword':
+            'Password baru tidak boleh sama dengan password saat ini',
+        'passwordConfirmation': 'Konfirmasi password baru tidak cocok',
+      },
+    );
   }
 }
 
@@ -394,4 +461,58 @@ void main() {
     expect(find.text('Gagal mengganti password. Coba lagi.'), findsOneWidget);
     expect(find.text('Ganti password'), findsOneWidget);
   });
+
+  testWidgets(
+    'error validasi server profil dan password tampil di field terkait',
+    (tester) async {
+      await pumpApp(
+        tester,
+        storage: MemoryStorage(),
+        authRepository: _FieldErrorProfileRepository(),
+      );
+      await openProfile(tester);
+      await tapButton(
+        tester,
+        find.widgetWithText(FilledButton, 'Ubah data diri'),
+      );
+
+      await enterField(tester, find.byType(TextFormField).at(0), 'Budi Baru');
+      await tapButton(
+        tester,
+        find.widgetWithText(FilledButton, 'Simpan perubahan'),
+      );
+
+      expect(find.text('Nama tidak valid'), findsOneWidget);
+      expect(find.text('Email sudah terdaftar'), findsOneWidget);
+      expect(find.text('Nomor telepon tidak valid'), findsOneWidget);
+      expect(find.text('Ubah data diri'), findsOneWidget);
+
+      await enterField(tester, find.byType(TextFormField).at(0), 'Budi');
+      await tester.pumpAndSettle();
+
+      expect(find.text('Nama tidak valid'), findsNothing);
+      expect(find.text('Email sudah terdaftar'), findsOneWidget);
+      expect(find.text('Nomor telepon tidak valid'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Kembali'));
+      await tester.pumpAndSettle();
+      await tapButton(tester, find.text('Ganti password'));
+
+      await enterField(tester, find.byType(TextFormField).at(0), 'password');
+      await enterField(tester, find.byType(TextFormField).at(1), 'rahasia456');
+      await enterField(tester, find.byType(TextFormField).at(2), 'rahasia456');
+      await tapButton(
+        tester,
+        find.widgetWithText(FilledButton, 'Simpan password'),
+      );
+
+      expect(find.text('Password saat ini salah'), findsOneWidget);
+      expect(
+        find.text('Password baru tidak boleh sama dengan password saat ini'),
+        findsOneWidget,
+      );
+      expect(find.text('Konfirmasi password baru tidak cocok'), findsOneWidget);
+      expect(find.text('Ganti password'), findsOneWidget);
+    },
+  );
 }

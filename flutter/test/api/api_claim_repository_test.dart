@@ -293,6 +293,42 @@ void main() {
     );
   });
 
+  test(
+    'submitClaim memetakan error pesan dan bukti ke field masing-masing',
+    () async {
+      final repository = createRepository((request) async {
+        return _json({
+          'success': false,
+          'message': 'Data yang dikirim tidak valid',
+          'data': {
+            'message': [
+              'The message field must not be greater than 1000 characters.',
+            ],
+            'evidence': ['The evidence field must be an image.'],
+          },
+        }, status: 422);
+      });
+
+      await expectLater(
+        repository.submitClaim(
+          itemId: 12,
+          message: 'a' * 1001,
+          evidenceBytes: Uint8List.fromList([1]),
+        ),
+        throwsA(
+          isA<ClaimException>().having(
+            (error) => error.fieldErrors,
+            'fieldErrors',
+            {
+              'message': 'Pesan klaim tidak valid',
+              'evidence': 'Foto bukti tidak valid (maks. 5 MB, JPG/PNG/WEBP)',
+            },
+          ),
+        ),
+      );
+    },
+  );
+
   test('updateClaimStatus mengirim PATCH dan memetakan hasil', () async {
     final repository = createRepository((request) async {
       expect(request.method, 'PATCH');

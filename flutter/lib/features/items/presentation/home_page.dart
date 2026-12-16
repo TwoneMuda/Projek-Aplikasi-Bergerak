@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:laporin/app/routes.dart';
+import 'package:laporin/core/errors/app_exception.dart';
 import 'package:laporin/core/widgets/brand_mark.dart';
 import 'package:laporin/core/widgets/empty_state.dart';
 import 'package:laporin/features/auth/data/auth_providers.dart';
@@ -142,7 +143,28 @@ class _HomePageState extends ConsumerState<HomePage> {
                     },
                   ),
                   loading: () => const SizedBox(height: 56),
-                  error: (error, stackTrace) => const SizedBox(height: 12),
+                  error: (error, stackTrace) => Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 8, 12, 0),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            errorMessageFrom(
+                              error,
+                              fallback: 'Gagal memuat kategori. Coba lagi.',
+                            ),
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: scheme.error,
+                            ),
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: () => ref.invalidate(categoriesProvider),
+                          child: const Text('Coba lagi'),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               ),
               SliverPadding(
@@ -176,7 +198,11 @@ class _HomePageState extends ConsumerState<HomePage> {
                   child: EmptyState(
                     icon: Icons.error_outline_rounded,
                     title: 'Gagal memuat laporan',
-                    message: 'Terjadi kesalahan saat mengambil data. Coba lagi sebentar.',
+                    message: errorMessageFrom(
+                      items.error,
+                      fallback:
+                          'Terjadi kesalahan saat mengambil data. Coba lagi.',
+                    ),
                     actionLabel: 'Coba lagi',
                     onAction: () => ref.invalidate(itemsProvider),
                   ),

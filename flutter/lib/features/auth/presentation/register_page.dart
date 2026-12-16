@@ -17,7 +17,6 @@ class RegisterPage extends ConsumerStatefulWidget {
 
 class _RegisterPageState extends ConsumerState<RegisterPage> {
   final _formKey = GlobalKey<FormState>();
-  final _emailFieldKey = GlobalKey<FormFieldState<String>>();
   final _nameController = TextEditingController();
   final _emailController = TextEditingController();
   final _phoneController = TextEditingController();
@@ -27,7 +26,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
   bool _submitted = false;
   bool _loading = false;
   String? _error;
-  String? _emailError;
+  Map<String, String> _fieldErrors = const {};
 
   @override
   void dispose() {
@@ -50,6 +49,16 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
     }
   }
 
+  void _clearFieldError(String field) {
+    if (!_fieldErrors.containsKey(field)) {
+      return;
+    }
+    setState(() {
+      _fieldErrors = {..._fieldErrors}..remove(field);
+    });
+    _formKey.currentState?.validate();
+  }
+
   Future<void> _submit() async {
     if (_loading) {
       return;
@@ -58,7 +67,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
     setState(() {
       _submitted = true;
       _error = null;
-      _emailError = null;
+      _fieldErrors = const {};
     });
     if (!_formKey.currentState!.validate()) {
       return;
@@ -80,16 +89,14 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
       if (!mounted) {
         return;
       }
+      final fields = error.allFieldErrors;
       setState(() {
         _loading = false;
-        if (error.field == 'email') {
-          _emailError = error.message;
-        } else {
-          _error = error.message;
-        }
+        _fieldErrors = {...fields};
+        _error = fields.isEmpty ? error.message : null;
       });
-      if (error.field == 'email') {
-        _emailFieldKey.currentState?.validate();
+      if (fields.isNotEmpty) {
+        _formKey.currentState?.validate();
       }
       return;
     } catch (_) {
@@ -162,7 +169,9 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                             textCapitalization: TextCapitalization.words,
                             textInputAction: TextInputAction.next,
                             autofillHints: const [AutofillHints.name],
-                            validator: validateName,
+                            validator: (value) =>
+                                validateName(value) ?? _fieldErrors['name'],
+                            onChanged: (_) => _clearFieldError('name'),
                             decoration: const InputDecoration(
                               labelText: 'Nama lengkap',
                               hintText: 'Nama sesuai identitas',
@@ -171,7 +180,6 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                           ),
                           const SizedBox(height: 14),
                           TextFormField(
-                            key: _emailFieldKey,
                             controller: _emailController,
                             keyboardType: TextInputType.emailAddress,
                             textInputAction: TextInputAction.next,
@@ -179,12 +187,8 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                             enableSuggestions: false,
                             autofillHints: const [AutofillHints.email],
                             validator: (value) =>
-                                validateEmail(value) ?? _emailError,
-                            onChanged: (_) {
-                              if (_emailError != null) {
-                                _emailError = null;
-                              }
-                            },
+                                validateEmail(value) ?? _fieldErrors['email'],
+                            onChanged: (_) => _clearFieldError('email'),
                             decoration: const InputDecoration(
                               labelText: 'Email',
                               hintText: 'nama@email.com',
@@ -199,7 +203,9 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                             autofillHints: const [
                               AutofillHints.telephoneNumber,
                             ],
-                            validator: validatePhone,
+                            validator: (value) =>
+                                validatePhone(value) ?? _fieldErrors['phone'],
+                            onChanged: (_) => _clearFieldError('phone'),
                             decoration: const InputDecoration(
                               labelText: 'Nomor telepon',
                               hintText: '08xxxxxxxxxx',
@@ -211,17 +217,24 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                             controller: _passwordController,
                             label: 'Password',
                             helperText: 'Minimal 8 karakter',
-                            validator: validatePassword,
+                            validator: (value) =>
+                                validatePassword(value) ??
+                                _fieldErrors['password'],
+                            onChanged: (_) => _clearFieldError('password'),
                             textInputAction: TextInputAction.next,
                           ),
                           const SizedBox(height: 14),
                           PasswordField(
                             controller: _confirmationController,
                             label: 'Konfirmasi password',
-                            validator: (value) => validatePasswordConfirmation(
-                              value,
-                              _passwordController.text,
-                            ),
+                            validator: (value) =>
+                                validatePasswordConfirmation(
+                                  value,
+                                  _passwordController.text,
+                                ) ??
+                                _fieldErrors['passwordConfirmation'],
+                            onChanged: (_) =>
+                                _clearFieldError('passwordConfirmation'),
                             textInputAction: TextInputAction.done,
                             onFieldSubmitted: (_) => _submit(),
                           ),

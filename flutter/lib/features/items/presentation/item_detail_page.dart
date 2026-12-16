@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:laporin/app/routes.dart';
+import 'package:laporin/core/errors/app_exception.dart';
 import 'package:laporin/core/theme/app_colors.dart';
 import 'package:laporin/core/utils/formatters.dart';
 import 'package:laporin/core/widgets/empty_state.dart';
@@ -30,7 +31,10 @@ class ItemDetailPage extends ConsumerWidget {
       error: (error, stackTrace) => _MessageDetail(
         icon: Icons.error_outline_rounded,
         title: 'Gagal memuat detail',
-        message: 'Terjadi kesalahan saat mengambil data barang.',
+        message: errorMessageFrom(
+          error,
+          fallback: 'Terjadi kesalahan saat mengambil data barang.',
+        ),
         actionLabel: 'Coba lagi',
         onAction: () => ref.invalidate(itemProvider(itemId)),
       ),
@@ -180,7 +184,10 @@ class _OwnerClaimPanel extends ConsumerWidget {
     } else if (list != null) {
       summary = _summary(list);
     } else {
-      summary = 'Gagal memuat klaim barang ini.';
+      summary = errorMessageFrom(
+        claims.error,
+        fallback: 'Terjadi kesalahan saat mengambil klaim barang ini.',
+      );
     }
 
     final Widget? action;
@@ -250,7 +257,10 @@ class _VisitorClaimPanel extends ConsumerWidget {
         icon: Icons.error_outline_rounded,
         tint: Theme.of(context).colorScheme.error,
         title: 'Gagal memeriksa status klaim',
-        message: 'Terjadi kesalahan saat memuat klaimmu.',
+        message: errorMessageFrom(
+          claims.error,
+          fallback: 'Terjadi kesalahan saat memuat klaimmu.',
+        ),
         action: OutlinedButton.icon(
           onPressed: () => ref.invalidate(myClaimsProvider),
           icon: const Icon(Icons.refresh_rounded, size: 18),

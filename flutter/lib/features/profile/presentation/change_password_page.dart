@@ -24,8 +24,7 @@ class _ChangePasswordPageState extends ConsumerState<ChangePasswordPage> {
   bool _submitted = false;
   bool _loading = false;
   String? _error;
-  String? _currentError;
-  String? _newError;
+  Map<String, String> _fieldErrors = const {};
 
   @override
   void dispose() {
@@ -46,6 +45,16 @@ class _ChangePasswordPageState extends ConsumerState<ChangePasswordPage> {
     }
   }
 
+  void _clearFieldError(String field) {
+    if (!_fieldErrors.containsKey(field)) {
+      return;
+    }
+    setState(() {
+      _fieldErrors = {..._fieldErrors}..remove(field);
+    });
+    _formKey.currentState?.validate();
+  }
+
   Future<void> _submit() async {
     if (_loading) {
       return;
@@ -54,8 +63,7 @@ class _ChangePasswordPageState extends ConsumerState<ChangePasswordPage> {
     setState(() {
       _submitted = true;
       _error = null;
-      _currentError = null;
-      _newError = null;
+      _fieldErrors = const {};
     });
     if (!_formKey.currentState!.validate()) {
       return;
@@ -75,18 +83,13 @@ class _ChangePasswordPageState extends ConsumerState<ChangePasswordPage> {
       if (!mounted) {
         return;
       }
+      final fields = error.allFieldErrors;
       setState(() {
         _loading = false;
-        switch (error.field) {
-          case 'currentPassword':
-            _currentError = error.message;
-          case 'newPassword':
-            _newError = error.message;
-          default:
-            _error = error.message;
-        }
+        _fieldErrors = {...fields};
+        _error = fields.isEmpty ? error.message : null;
       });
-      if (error.field == 'currentPassword' || error.field == 'newPassword') {
+      if (fields.isNotEmpty) {
         _formKey.currentState?.validate();
       }
       return;
@@ -157,12 +160,9 @@ class _ChangePasswordPageState extends ConsumerState<ChangePasswordPage> {
                     controller: _currentController,
                     label: 'Password saat ini',
                     validator: (value) =>
-                        validateCurrentPassword(value) ?? _currentError,
-                    onChanged: (_) {
-                      if (_currentError != null) {
-                        _currentError = null;
-                      }
-                    },
+                        validateCurrentPassword(value) ??
+                        _fieldErrors['currentPassword'],
+                    onChanged: (_) => _clearFieldError('currentPassword'),
                     textInputAction: TextInputAction.next,
                   ),
                   const SizedBox(height: 14),
@@ -172,22 +172,21 @@ class _ChangePasswordPageState extends ConsumerState<ChangePasswordPage> {
                     helperText: 'Minimal 8 karakter',
                     validator: (value) =>
                         validateNewPassword(value, _currentController.text) ??
-                        _newError,
-                    onChanged: (_) {
-                      if (_newError != null) {
-                        _newError = null;
-                      }
-                    },
+                        _fieldErrors['newPassword'],
+                    onChanged: (_) => _clearFieldError('newPassword'),
                     textInputAction: TextInputAction.next,
                   ),
                   const SizedBox(height: 14),
                   PasswordField(
                     controller: _confirmationController,
                     label: 'Konfirmasi password baru',
-                    validator: (value) => validateNewPasswordConfirmation(
-                      value,
-                      _newController.text,
-                    ),
+                    validator: (value) =>
+                        validateNewPasswordConfirmation(
+                          value,
+                          _newController.text,
+                        ) ??
+                        _fieldErrors['passwordConfirmation'],
+                    onChanged: (_) => _clearFieldError('passwordConfirmation'),
                     textInputAction: TextInputAction.done,
                     onFieldSubmitted: (_) => _submit(),
                   ),

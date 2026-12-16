@@ -10,11 +10,13 @@ class PhotoPickerField extends ConsumerStatefulWidget {
     required this.value,
     required this.onChanged,
     this.enabled = true,
+    this.errorText,
   });
 
   final PickedImage? value;
   final ValueChanged<PickedImage?> onChanged;
   final bool enabled;
+  final String? errorText;
 
   @override
   ConsumerState<PhotoPickerField> createState() => _PhotoPickerFieldState();
@@ -126,6 +128,7 @@ class _PhotoPickerFieldState extends ConsumerState<PhotoPickerField> {
     final scheme = theme.colorScheme;
     final current = widget.value;
     final enabled = widget.enabled && !_picking;
+    final errorMessage = _error ?? widget.errorText;
 
     if (current == null) {
       return Column(
@@ -136,7 +139,9 @@ class _PhotoPickerFieldState extends ConsumerState<PhotoPickerField> {
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(16),
               side: BorderSide(
-                color: _error != null ? scheme.error : scheme.outlineVariant,
+                color: errorMessage != null
+                    ? scheme.error
+                    : scheme.outlineVariant,
               ),
             ),
             clipBehavior: Clip.antiAlias,
@@ -179,7 +184,7 @@ class _PhotoPickerFieldState extends ConsumerState<PhotoPickerField> {
               ),
             ),
           ),
-          if (_error != null) ...[
+          if (errorMessage != null) ...[
             const SizedBox(height: 4),
             Row(
               children: [
@@ -187,17 +192,18 @@ class _PhotoPickerFieldState extends ConsumerState<PhotoPickerField> {
                   child: Padding(
                     padding: const EdgeInsets.only(left: 4),
                     child: Text(
-                      _error!,
+                      errorMessage,
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: scheme.error,
                       ),
                     ),
                   ),
                 ),
-                TextButton(
-                  onPressed: _dismissError,
-                  child: const Text('Abaikan'),
-                ),
+                if (_error != null)
+                  TextButton(
+                    onPressed: _dismissError,
+                    child: const Text('Abaikan'),
+                  ),
               ],
             ),
           ],
@@ -286,6 +292,16 @@ class _PhotoPickerFieldState extends ConsumerState<PhotoPickerField> {
             ),
           ],
         ),
+        if (errorMessage != null) ...[
+          const SizedBox(height: 4),
+          Padding(
+            padding: const EdgeInsets.only(left: 4),
+            child: Text(
+              errorMessage,
+              style: theme.textTheme.bodySmall?.copyWith(color: scheme.error),
+            ),
+          ),
+        ],
       ],
     );
   }

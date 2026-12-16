@@ -5,9 +5,67 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:laporin/app/app.dart';
 import 'package:laporin/core/storage/key_value_storage.dart';
 import 'package:laporin/features/auth/data/auth_providers.dart';
+import 'package:laporin/features/auth/data/auth_repository.dart';
 import 'package:laporin/features/auth/data/mock_auth_repository.dart';
+import 'package:laporin/features/auth/domain/auth_exception.dart';
+import 'package:laporin/features/auth/domain/auth_user.dart';
 
 import '../helpers/auth_test_helpers.dart';
+
+class _RegisterFieldErrorRepository implements AuthRepository {
+  @override
+  Future<AuthUser?> restoreSession() async => null;
+
+  @override
+  Future<AuthUser> login({
+    required String email,
+    required String password,
+  }) async {
+    throw const AuthException('Email atau password salah');
+  }
+
+  @override
+  Future<AuthUser> register({
+    required String name,
+    required String email,
+    required String phone,
+    required String password,
+  }) async {
+    throw const AuthException(
+      'Email sudah terdaftar',
+      field: 'email',
+      fieldErrors: {
+        'name': 'Nama tidak valid',
+        'email': 'Email sudah terdaftar',
+        'phone': 'Nomor telepon tidak valid',
+        'passwordConfirmation': 'Konfirmasi password tidak cocok',
+      },
+    );
+  }
+
+  @override
+  Future<void> logout() async {}
+
+  @override
+  Future<void> clearSession() async {}
+
+  @override
+  Future<AuthUser> updateProfile({
+    required String name,
+    required String email,
+    required String phone,
+  }) async {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<void> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    throw UnimplementedError();
+  }
+}
 
 void main() {
   setUpAll(() async {
@@ -22,13 +80,19 @@ void main() {
     );
   }
 
-  Future<void> pumpApp(WidgetTester tester, {MemoryStorage? storage}) async {
+  Future<void> pumpApp(
+    WidgetTester tester, {
+    MemoryStorage? storage,
+    AuthRepository? authRepository,
+  }) async {
     final store = storage ?? MemoryStorage();
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
           storageProvider.overrideWithValue(store),
-          authRepositoryProvider.overrideWithValue(createRepository(store)),
+          authRepositoryProvider.overrideWithValue(
+            authRepository ?? createRepository(store),
+          ),
           ...mockCatalogOverrides(),
           ...mockClaimOverrides(),
         ],
@@ -166,6 +230,36 @@ void main() {
 
       expect(find.text('Email sudah terdaftar'), findsOneWidget);
       expect(find.text('Buat akun baru'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'daftar menampilkan error validasi server di field terkait dan menghapusnya saat diperbaiki',
+    (tester) async {
+      await pumpApp(tester, authRepository: _RegisterFieldErrorRepository());
+      await tapButton(tester, find.widgetWithText(TextButton, 'Daftar'));
+
+      final fields = find.byType(TextFormField);
+      await enterField(tester, fields.at(0), 'Budi Lain');
+      await enterField(tester, fields.at(1), 'budi@example.com');
+      await enterField(tester, fields.at(2), '081211112222');
+      await enterField(tester, fields.at(3), 'rahasia123');
+      await enterField(tester, fields.at(4), 'rahasia123');
+
+      await tapButton(tester, find.widgetWithText(FilledButton, 'Daftar'));
+
+      expect(find.text('Nama tidak valid'), findsOneWidget);
+      expect(find.text('Email sudah terdaftar'), findsOneWidget);
+      expect(find.text('Nomor telepon tidak valid'), findsOneWidget);
+      expect(find.text('Konfirmasi password tidak cocok'), findsOneWidget);
+
+      await enterField(tester, fields.at(1), 'budi.baru@example.com');
+      await tester.pumpAndSettle();
+
+      expect(find.text('Email sudah terdaftar'), findsNothing);
+      expect(find.text('Nama tidak valid'), findsOneWidget);
+      expect(find.text('Nomor telepon tidak valid'), findsOneWidget);
+      expect(find.text('Konfirmasi password tidak cocok'), findsOneWidget);
     },
   );
 

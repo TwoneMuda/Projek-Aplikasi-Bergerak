@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:laporin/app/routes.dart';
+import 'package:laporin/core/errors/app_exception.dart';
 import 'package:laporin/core/utils/formatters.dart';
 import 'package:laporin/core/widgets/error_banner.dart';
 import 'package:laporin/features/items/data/providers.dart';
@@ -36,6 +37,7 @@ class _ReportFormPageState extends ConsumerState<ReportFormPage> {
   bool _submitted = false;
   bool _saving = false;
   String? _error;
+  Map<String, String> _fieldErrors = const {};
 
   @override
   void dispose() {
@@ -69,11 +71,28 @@ class _ReportFormPageState extends ConsumerState<ReportFormPage> {
     }
   }
 
+  void _clearFieldError(String field) {
+    if (_fieldErrors.containsKey(field)) {
+      _fieldErrors = {..._fieldErrors}..remove(field);
+    }
+  }
+
+  void _onFieldChanged(String field) {
+    if (!_fieldErrors.containsKey(field)) {
+      return;
+    }
+    setState(() => _clearFieldError(field));
+    _formKey.currentState?.validate();
+  }
+
   void _selectType(ItemType type) {
     if (_saving) {
       return;
     }
-    setState(() => _type = type);
+    setState(() {
+      _type = type;
+      _clearFieldError('type');
+    });
   }
 
   Future<void> _pickDate() async {
@@ -105,6 +124,7 @@ class _ReportFormPageState extends ConsumerState<ReportFormPage> {
     setState(() {
       _date = picked;
       _dateController.text = formatDate(picked);
+      _clearFieldError('date');
     });
     if (_submitted) {
       _formKey.currentState?.validate();
@@ -119,6 +139,7 @@ class _ReportFormPageState extends ConsumerState<ReportFormPage> {
     setState(() {
       _submitted = true;
       _error = null;
+      _fieldErrors = const {};
     });
 
     final formValid = _formKey.currentState!.validate();
@@ -158,10 +179,15 @@ class _ReportFormPageState extends ConsumerState<ReportFormPage> {
       if (!mounted) {
         return;
       }
+      final fields = error.fieldErrors;
       setState(() {
         _saving = false;
-        _error = error.message;
+        _fieldErrors = {...fields};
+        _error = fields.isEmpty ? error.message : null;
       });
+      if (fields.isNotEmpty) {
+        _formKey.currentState?.validate();
+      }
     } catch (_) {
       if (!mounted) {
         return;
@@ -177,6 +203,9 @@ class _ReportFormPageState extends ConsumerState<ReportFormPage> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final typeError =
+        _fieldErrors['type'] ??
+        (_submitted && _type == null ? 'Jenis laporan wajib dipilih' : null);
 
     return Scaffold(
       appBar: AppBar(
@@ -233,11 +262,11 @@ class _ReportFormPageState extends ConsumerState<ReportFormPage> {
                     ),
                   ],
                 ),
-                if (_submitted && _type == null)
+                if (typeError != null)
                   Padding(
                     padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
                     child: Text(
-                      'Jenis laporan wajib dipilih',
+                      typeError,
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: scheme.error,
                       ),
@@ -248,7 +277,9 @@ class _ReportFormPageState extends ConsumerState<ReportFormPage> {
                   controller: _titleController,
                   textCapitalization: TextCapitalization.sentences,
                   textInputAction: TextInputAction.next,
-                  validator: validateReportTitle,
+                  validator: (value) =>
+                      validateReportTitle(value) ?? _fieldErrors['title'],
+                  onChanged: (_) => _onFieldChanged('title'),
                   decoration: const InputDecoration(
                     labelText: 'Judul laporan',
                     hintText: 'Contoh: Dompet kulit hitam',
@@ -258,14 +289,23 @@ class _ReportFormPageState extends ConsumerState<ReportFormPage> {
                 const SizedBox(height: 14),
                 _CategoryField(
                   value: _categoryId,
-                  onChanged: (value) => setState(() => _categoryId = value),
+                  errorText: _fieldErrors['categoryId'],
+                  onChanged: (value) {
+                    setState(() {
+                      _categoryId = value;
+                      _clearFieldError('categoryId');
+                    });
+                    _formKey.currentState?.validate();
+                  },
                 ),
                 const SizedBox(height: 14),
                 TextFormField(
                   controller: _locationController,
                   textCapitalization: TextCapitalization.sentences,
                   textInputAction: TextInputAction.next,
-                  validator: validateReportLocation,
+                  validator: (value) =>
+                      validateReportLocation(value) ?? _fieldErrors['location'],
+                  onChanged: (_) => _onFieldChanged('location'),
                   decoration: InputDecoration(
                     labelText: _locationLabel,
                     hintText: 'Contoh: Kantin Gedung B',
@@ -277,8 +317,9 @@ class _ReportFormPageState extends ConsumerState<ReportFormPage> {
                   controller: _dateController,
                   readOnly: true,
                   onTap: _pickDate,
-                  validator: (_) =>
-                      _date == null ? 'Tanggal wajib diisi' : null,
+                  validator: (_) => _date == null
+                      ? 'Tanggal wajib diisi'
+                      : _fieldErrors['date'],
                   decoration: InputDecoration(
                     labelText: _dateLabel,
                     hintText: 'Pilih tanggal',
@@ -292,7 +333,10 @@ class _ReportFormPageState extends ConsumerState<ReportFormPage> {
                   textCapitalization: TextCapitalization.sentences,
                   minLines: 4,
                   maxLines: 7,
-                  validator: validateReportDescription,
+                  validator: (value) =>
+                      validateReportDescription(value) ??
+                      _fieldErrors['description'],
+                  onChanged: (_) => _onFieldChanged('description'),
                   decoration: const InputDecoration(
                     labelText: 'Deskripsi',
                     hintText: 'Jelaskan ciri-ciri, warna, atau isi barang',
@@ -316,7 +360,11 @@ class _ReportFormPageState extends ConsumerState<ReportFormPage> {
                 PhotoPickerField(
                   value: _image,
                   enabled: !_saving,
-                  onChanged: (image) => setState(() => _image = image),
+                  errorText: _fieldErrors['image'],
+                  onChanged: (image) {
+                    _clearFieldError('image');
+                    setState(() => _image = image);
+                  },
                 ),
                 const SizedBox(height: 24),
                 if (_error != null) ...[
@@ -429,10 +477,15 @@ class _TypeOption extends StatelessWidget {
 }
 
 class _CategoryField extends ConsumerWidget {
-  const _CategoryField({required this.value, required this.onChanged});
+  const _CategoryField({
+    required this.value,
+    required this.onChanged,
+    this.errorText,
+  });
 
   final int? value;
   final ValueChanged<int?> onChanged;
+  final String? errorText;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -457,9 +510,10 @@ class _CategoryField extends ConsumerWidget {
           validator: (selected) =>
               selected == null ? 'Kategori wajib dipilih' : null,
           onChanged: list.isEmpty ? null : onChanged,
-          decoration: const InputDecoration(
+          decoration: InputDecoration(
             labelText: 'Kategori',
-            prefixIcon: Icon(Icons.category_outlined),
+            prefixIcon: const Icon(Icons.category_outlined),
+            errorText: errorText,
           ),
           hint: Text(hint),
           items: [
@@ -492,7 +546,10 @@ class _CategoryField extends ConsumerWidget {
               children: [
                 Expanded(
                   child: Text(
-                    'Gagal memuat kategori',
+                    errorMessageFrom(
+                      categories.error,
+                      fallback: 'Gagal memuat kategori. Coba lagi.',
+                    ),
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: theme.colorScheme.error,
                     ),

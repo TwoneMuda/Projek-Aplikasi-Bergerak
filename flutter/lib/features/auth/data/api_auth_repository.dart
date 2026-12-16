@@ -39,6 +39,9 @@ class ApiAuthRepository implements AuthRepository {
     } on AuthException {
       rethrow;
     } on ApiException catch (error) {
+      if (error.statusCode == 422) {
+        throw _mapAuthError(error);
+      }
       throw AuthException(error.message);
     } catch (_) {
       throw const AuthException('Terjadi kesalahan. Coba lagi.');
@@ -145,16 +148,14 @@ class ApiAuthRepository implements AuthRepository {
       if (error.statusCode == 401) {
         throw const AuthException('Sesi berakhir, silakan masuk lagi');
       }
-      final currentError = error.errorFor('current_password');
-      if (currentError != null) {
-        throw AuthException(currentError, field: 'currentPassword');
-      }
-      final passwordError = error.errorFor('password');
-      if (passwordError != null) {
-        final message = passwordError.toLowerCase().contains('different')
-            ? 'Password baru tidak boleh sama dengan password saat ini'
-            : 'Password baru tidak valid';
-        throw AuthException(message, field: 'newPassword');
+      final fieldErrors = _passwordFieldErrors(error);
+      if (fieldErrors.isNotEmpty) {
+        final first = fieldErrors.entries.first;
+        throw AuthException(
+          first.value,
+          field: first.key,
+          fieldErrors: fieldErrors,
+        );
       }
       throw AuthException(error.message);
     } catch (_) {
@@ -178,16 +179,69 @@ class ApiAuthRepository implements AuthRepository {
   }
 
   AuthException _mapAuthError(ApiException error) {
-    final emailError = error.errorFor('email');
+    final raw = error.fieldErrors;
+    final fields = <String, String>{};
+    if (raw.containsKey('name')) {
+      fields['name'] = 'Nama tidak valid';
+    }
+    final emailError = raw['email'];
     if (emailError != null) {
-      final message = emailError.toLowerCase().contains('taken')
+      fields['email'] = emailError.toLowerCase().contains('taken')
           ? 'Email sudah terdaftar'
           : 'Email tidak valid';
-      return AuthException(message, field: 'email');
+    }
+    if (raw.containsKey('phone')) {
+      fields['phone'] = 'Nomor telepon tidak valid';
+    }
+    final passwordError = raw['password'];
+    if (passwordError != null) {
+      final lower = passwordError.toLowerCase();
+      if (lower.contains('confirmation') || lower.contains('match')) {
+        fields['passwordConfirmation'] = 'Konfirmasi password tidak cocok';
+      } else if (lower.contains('at least') || lower.contains('min')) {
+        fields['password'] = 'Password minimal 8 karakter';
+      } else {
+        fields['password'] = 'Password tidak valid';
+      }
+    }
+    if (raw.containsKey('password_confirmation')) {
+      fields['passwordConfirmation'] = 'Konfirmasi password tidak cocok';
+    }
+    if (fields.isNotEmpty) {
+      final first = fields.entries.first;
+      return AuthException(first.value, field: first.key, fieldErrors: fields);
     }
     if (error.statusCode == 401) {
       return const AuthException('Sesi berakhir, silakan masuk lagi');
     }
     return AuthException(error.message);
+  }
+
+  Map<String, String> _passwordFieldErrors(ApiException error) {
+    final raw = error.fieldErrors;
+    final fields = <String, String>{};
+    final currentError = raw['current_password'];
+    if (currentError != null) {
+      fields['currentPassword'] = currentError;
+    }
+    final passwordError = raw['password'];
+    if (passwordError != null) {
+      final lower = passwordError.toLowerCase();
+      if (lower.contains('confirmation') || lower.contains('match')) {
+        fields['passwordConfirmation'] = 'Konfirmasi password baru tidak cocok';
+      } else if (lower.contains('different')) {
+        fields['newPassword'] =
+            'Password baru tidak boleh sama dengan password saat ini';
+      } else if (lower.contains('at least') || lower.contains('min')) {
+        fields['newPassword'] = 'Password baru minimal 8 karakter';
+      } else {
+        fields['newPassword'] = 'Password baru tidak valid';
+      }
+    }
+    if (raw.containsKey('password_confirmation') &&
+        !fields.containsKey('passwordConfirmation')) {
+      fields['passwordConfirmation'] = 'Konfirmasi password baru tidak cocok';
+    }
+    return fields;
   }
 }

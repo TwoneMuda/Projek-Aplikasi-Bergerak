@@ -121,6 +121,38 @@ class _FailingItemRepository implements ItemRepository {
   }
 }
 
+class _FieldErrorItemRepository implements ItemRepository {
+  @override
+  Future<Item> createItem(ItemDraft draft) async {
+    throw const ItemException(
+      'Data yang dikirim tidak valid',
+      fieldErrors: {
+        'type': 'Jenis laporan tidak valid',
+        'categoryId': 'Kategori tidak ditemukan',
+        'title': 'Judul laporan tidak valid',
+        'location': 'Lokasi tidak valid',
+        'date': 'Tanggal tidak valid',
+        'description': 'Deskripsi tidak valid',
+        'image': 'Foto barang tidak valid (maks. 5 MB, JPG/PNG/WEBP)',
+      },
+    );
+  }
+
+  @override
+  Future<Item?> fetchById(int id) async => null;
+
+  @override
+  Future<List<Item>> fetchItems(ItemQuery query) async => const [];
+
+  @override
+  Future<List<Item>> fetchMyItems() async => const [];
+
+  @override
+  Future<Item> updateItemStatus(int id, ItemStatus status) async {
+    throw const ItemException('Laporan gagal disimpan');
+  }
+}
+
 void main() {
   setUpAll(() async {
     await initializeDateFormatting('id_ID');
@@ -374,4 +406,48 @@ void main() {
     expect(find.text('Lapor barang'), findsOneWidget);
     expect(find.widgetWithText(FilledButton, 'Kirim laporan'), findsOneWidget);
   });
+
+  testWidgets(
+    'error validasi server laporan tampil di field terkait dan hilang saat diperbaiki',
+    (tester) async {
+      final storage = await signedInStorage();
+      await pumpApp(
+        tester,
+        storage: storage,
+        itemRepository: _FieldErrorItemRepository(),
+      );
+
+      await openReportForm(tester);
+      await fillReportForm(tester, title: 'Payung lipat');
+      await tapText(tester, 'Kirim laporan');
+
+      expect(find.text('Judul laporan tidak valid'), findsOneWidget);
+      expect(find.text('Kategori tidak ditemukan'), findsOneWidget);
+      expect(find.text('Lokasi tidak valid'), findsOneWidget);
+      expect(find.text('Tanggal tidak valid'), findsOneWidget);
+      expect(find.text('Deskripsi tidak valid'), findsOneWidget);
+      expect(
+        find.text('Foto barang tidak valid (maks. 5 MB, JPG/PNG/WEBP)'),
+        findsOneWidget,
+      );
+      expect(find.text('Lapor barang'), findsOneWidget);
+
+      await enterText(
+        tester,
+        find.widgetWithText(TextFormField, 'Judul laporan'),
+        'Payung lipat biru',
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Judul laporan tidak valid'), findsNothing);
+      expect(find.text('Kategori tidak ditemukan'), findsOneWidget);
+      expect(find.text('Lokasi tidak valid'), findsOneWidget);
+      expect(find.text('Tanggal tidak valid'), findsOneWidget);
+      expect(find.text('Deskripsi tidak valid'), findsOneWidget);
+      expect(
+        find.text('Foto barang tidak valid (maks. 5 MB, JPG/PNG/WEBP)'),
+        findsOneWidget,
+      );
+    },
+  );
 }

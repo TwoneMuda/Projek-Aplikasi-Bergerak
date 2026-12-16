@@ -16,7 +16,6 @@ class EditProfilePage extends ConsumerStatefulWidget {
 
 class _EditProfilePageState extends ConsumerState<EditProfilePage> {
   final _formKey = GlobalKey<FormState>();
-  final _emailFieldKey = GlobalKey<FormFieldState<String>>();
   late final TextEditingController _nameController;
   late final TextEditingController _emailController;
   late final TextEditingController _phoneController;
@@ -24,7 +23,7 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
   bool _submitted = false;
   bool _loading = false;
   String? _error;
-  String? _emailError;
+  Map<String, String> _fieldErrors = const {};
 
   @override
   void initState() {
@@ -54,6 +53,16 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
     }
   }
 
+  void _clearFieldError(String field) {
+    if (!_fieldErrors.containsKey(field)) {
+      return;
+    }
+    setState(() {
+      _fieldErrors = {..._fieldErrors}..remove(field);
+    });
+    _formKey.currentState?.validate();
+  }
+
   Future<void> _submit() async {
     if (_loading) {
       return;
@@ -62,7 +71,7 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
     setState(() {
       _submitted = true;
       _error = null;
-      _emailError = null;
+      _fieldErrors = const {};
     });
     if (!_formKey.currentState!.validate()) {
       return;
@@ -83,16 +92,14 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
       if (!mounted) {
         return;
       }
+      final fields = error.allFieldErrors;
       setState(() {
         _loading = false;
-        if (error.field == 'email') {
-          _emailError = error.message;
-        } else {
-          _error = error.message;
-        }
+        _fieldErrors = {...fields};
+        _error = fields.isEmpty ? error.message : null;
       });
-      if (error.field == 'email') {
-        _emailFieldKey.currentState?.validate();
+      if (fields.isNotEmpty) {
+        _formKey.currentState?.validate();
       }
       return;
     } catch (_) {
@@ -163,7 +170,9 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
                     textCapitalization: TextCapitalization.words,
                     textInputAction: TextInputAction.next,
                     autofillHints: const [AutofillHints.name],
-                    validator: validateName,
+                    validator: (value) =>
+                        validateName(value) ?? _fieldErrors['name'],
+                    onChanged: (_) => _clearFieldError('name'),
                     decoration: const InputDecoration(
                       labelText: 'Nama lengkap',
                       hintText: 'Nama sesuai identitas',
@@ -172,19 +181,15 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
                   ),
                   const SizedBox(height: 14),
                   TextFormField(
-                    key: _emailFieldKey,
                     controller: _emailController,
                     keyboardType: TextInputType.emailAddress,
                     textInputAction: TextInputAction.next,
                     autocorrect: false,
                     enableSuggestions: false,
                     autofillHints: const [AutofillHints.email],
-                    validator: (value) => validateEmail(value) ?? _emailError,
-                    onChanged: (_) {
-                      if (_emailError != null) {
-                        _emailError = null;
-                      }
-                    },
+                    validator: (value) =>
+                        validateEmail(value) ?? _fieldErrors['email'],
+                    onChanged: (_) => _clearFieldError('email'),
                     decoration: const InputDecoration(
                       labelText: 'Email',
                       hintText: 'nama@email.com',
@@ -197,7 +202,9 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
                     keyboardType: TextInputType.phone,
                     textInputAction: TextInputAction.done,
                     autofillHints: const [AutofillHints.telephoneNumber],
-                    validator: validatePhone,
+                    validator: (value) =>
+                        validatePhone(value) ?? _fieldErrors['phone'],
+                    onChanged: (_) => _clearFieldError('phone'),
                     onFieldSubmitted: (_) => _submit(),
                     decoration: const InputDecoration(
                       labelText: 'Nomor telepon',

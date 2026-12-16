@@ -99,7 +99,7 @@ class ApiItemRepository implements ItemRepository {
       rethrow;
     } on ApiException catch (error) {
       if (error.statusCode == 422) {
-        throw ItemException(_createErrorMessage(error));
+        throw _createError(error);
       }
       throw _itemError(error);
     } catch (_) {
@@ -159,26 +159,34 @@ class ApiItemRepository implements ItemRepository {
     return ItemException(error.message);
   }
 
-  String _createErrorMessage(ApiException error) {
-    if (error.errorFor('title') != null) {
-      return 'Judul laporan tidak valid';
+  ItemException _createError(ApiException error) {
+    final raw = error.fieldErrors;
+    final fields = <String, String>{};
+    if (raw.containsKey('title')) {
+      fields['title'] = 'Judul laporan tidak valid';
     }
-    if (error.errorFor('description') != null) {
-      return 'Deskripsi tidak valid';
+    if (raw.containsKey('description')) {
+      fields['description'] = 'Deskripsi tidak valid';
     }
-    if (error.errorFor('location') != null) {
-      return 'Lokasi tidak valid';
+    if (raw.containsKey('location')) {
+      fields['location'] = 'Lokasi tidak valid';
     }
-    if (error.errorFor('category_id') != null) {
-      return 'Kategori tidak ditemukan';
+    if (raw.containsKey('category_id')) {
+      fields['categoryId'] = 'Kategori tidak ditemukan';
     }
-    if (error.errorFor('date') != null) {
-      return 'Tanggal tidak valid';
+    if (raw.containsKey('date')) {
+      fields['date'] = 'Tanggal tidak valid';
     }
-    if (error.errorFor('image') != null) {
-      return 'Foto barang tidak valid (maks. 5 MB, JPG/PNG/WEBP)';
+    if (raw.containsKey('type')) {
+      fields['type'] = 'Jenis laporan tidak valid';
     }
-    return error.message;
+    if (raw.containsKey('image')) {
+      fields['image'] = 'Foto barang tidak valid (maks. 5 MB, JPG/PNG/WEBP)';
+    }
+    if (fields.isEmpty) {
+      return ItemException(error.message);
+    }
+    return ItemException(fields.values.first, fieldErrors: fields);
   }
 }
 

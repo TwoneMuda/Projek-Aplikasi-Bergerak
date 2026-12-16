@@ -24,6 +24,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   bool _submitted = false;
   bool _loading = false;
   String? _error;
+  Map<String, String> _fieldErrors = const {};
 
   @override
   void dispose() {
@@ -35,7 +36,20 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   void _fillDemoAccount() {
     _emailController.text = 'budi@example.com';
     _passwordController.text = 'password';
-    setState(() => _error = null);
+    setState(() {
+      _error = null;
+      _fieldErrors = const {};
+    });
+  }
+
+  void _clearFieldError(String field) {
+    if (!_fieldErrors.containsKey(field)) {
+      return;
+    }
+    setState(() {
+      _fieldErrors = {..._fieldErrors}..remove(field);
+    });
+    _formKey.currentState?.validate();
   }
 
   Future<void> _submit() async {
@@ -46,6 +60,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     setState(() {
       _submitted = true;
       _error = null;
+      _fieldErrors = const {};
     });
     if (!_formKey.currentState!.validate()) {
       return;
@@ -65,10 +80,15 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       if (!mounted) {
         return;
       }
+      final fields = error.allFieldErrors;
       setState(() {
         _loading = false;
-        _error = error.message;
+        _fieldErrors = {...fields};
+        _error = fields.isEmpty ? error.message : null;
       });
+      if (fields.isNotEmpty) {
+        _formKey.currentState?.validate();
+      }
       return;
     } catch (_) {
       if (!mounted) {
@@ -144,7 +164,9 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                             autocorrect: false,
                             enableSuggestions: false,
                             autofillHints: const [AutofillHints.email],
-                            validator: validateEmail,
+                            validator: (value) =>
+                                validateEmail(value) ?? _fieldErrors['email'],
+                            onChanged: (_) => _clearFieldError('email'),
                             decoration: const InputDecoration(
                               labelText: 'Email',
                               hintText: 'nama@email.com',
@@ -155,7 +177,10 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                           PasswordField(
                             controller: _passwordController,
                             label: 'Password',
-                            validator: validatePassword,
+                            validator: (value) =>
+                                validatePassword(value) ??
+                                _fieldErrors['password'],
+                            onChanged: (_) => _clearFieldError('password'),
                             textInputAction: TextInputAction.done,
                             onFieldSubmitted: (_) => _submit(),
                           ),

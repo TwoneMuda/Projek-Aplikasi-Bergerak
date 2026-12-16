@@ -168,6 +168,73 @@ void main() {
   });
 
   test(
+    'register memetakan semua error validasi ke field masing-masing',
+    () async {
+      final repository = createRepository((request) async {
+        return _json({
+          'success': false,
+          'message': 'Data yang dikirim tidak valid',
+          'data': {
+            'name': ['The name field is required.'],
+            'email': ['The email field must be a valid email address.'],
+            'phone': [
+              'The phone field must not be greater than 20 characters.',
+            ],
+            'password': ['The password field confirmation does not match.'],
+          },
+        }, status: 422);
+      });
+
+      await expectLater(
+        repository.register(
+          name: 'Budi Lain',
+          email: 'budi@example.com',
+          phone: '081234567801',
+          password: 'rahasia123',
+        ),
+        throwsA(
+          isA<AuthException>().having(
+            (error) => error.allFieldErrors,
+            'fieldErrors',
+            {
+              'name': 'Nama tidak valid',
+              'email': 'Email tidak valid',
+              'phone': 'Nomor telepon tidak valid',
+              'passwordConfirmation': 'Konfirmasi password tidak cocok',
+            },
+          ),
+        ),
+      );
+
+      final shortPassword = createRepository((request) async {
+        return _json({
+          'success': false,
+          'message': 'Data yang dikirim tidak valid',
+          'data': {
+            'password': ['The password field must be at least 8 characters.'],
+          },
+        }, status: 422);
+      });
+
+      await expectLater(
+        shortPassword.register(
+          name: 'Budi Lain',
+          email: 'budi.lain@example.com',
+          phone: '081234567801',
+          password: 'rahasia1',
+        ),
+        throwsA(
+          isA<AuthException>().having(
+            (error) => error.allFieldErrors,
+            'fieldErrors',
+            {'password': 'Password minimal 8 karakter'},
+          ),
+        ),
+      );
+    },
+  );
+
+  test(
     'restoreSession membaca sesi tersimpan dan membersihkan sesi rusak',
     () async {
       final repository = createRepository((request) async => _json({}));
@@ -289,6 +356,46 @@ void main() {
     expect((await readAuthSession(storage))!.user.email, 'budi@example.com');
   });
 
+  test(
+    'updateProfile memetakan semua error validasi ke field masing-masing',
+    () async {
+      await writeSession('token-abc');
+      final repository = createRepository((request) async {
+        return _json({
+          'success': false,
+          'message': 'Data yang dikirim tidak valid',
+          'data': {
+            'name': ['The name field is required.'],
+            'email': ['The email has already been taken.'],
+            'phone': [
+              'The phone field must not be greater than 20 characters.',
+            ],
+          },
+        }, status: 422);
+      });
+
+      await expectLater(
+        repository.updateProfile(
+          name: 'Budi',
+          email: 'siti@example.com',
+          phone: '0812',
+        ),
+        throwsA(
+          isA<AuthException>().having(
+            (error) => error.allFieldErrors,
+            'fieldErrors',
+            {
+              'name': 'Nama tidak valid',
+              'email': 'Email sudah terdaftar',
+              'phone': 'Nomor telepon tidak valid',
+            },
+          ),
+        ),
+      );
+      expect((await readAuthSession(storage))!.user.email, 'budi@example.com');
+    },
+  );
+
   test('changePassword mengirim data yang benar', () async {
     await writeSession('token-abc');
     final repository = createRepository((request) async {
@@ -368,6 +475,30 @@ void main() {
                 'message',
                 'Password baru tidak boleh sama dengan password saat ini',
               ),
+        ),
+      );
+
+      final mismatchConfirmation = createRepository((request) async {
+        return _json({
+          'success': false,
+          'message': 'Data yang dikirim tidak valid',
+          'data': {
+            'password': ['The password field confirmation does not match.'],
+          },
+        }, status: 422);
+      });
+
+      await expectLater(
+        mismatchConfirmation.changePassword(
+          currentPassword: 'password',
+          newPassword: 'passwordBaru123',
+        ),
+        throwsA(
+          isA<AuthException>().having(
+            (error) => error.allFieldErrors,
+            'fieldErrors',
+            {'passwordConfirmation': 'Konfirmasi password baru tidak cocok'},
+          ),
         ),
       );
     },

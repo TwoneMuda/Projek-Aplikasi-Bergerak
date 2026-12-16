@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:laporin/app/routes.dart';
+import 'package:laporin/core/errors/app_exception.dart';
 import 'package:laporin/core/utils/formatters.dart';
 import 'package:laporin/core/widgets/empty_state.dart';
 import 'package:laporin/features/auth/data/auth_providers.dart';
@@ -167,7 +168,10 @@ class _ItemClaimsPageState extends ConsumerState<ItemClaimsPage> {
         EmptyState(
           icon: Icons.error_outline_rounded,
           title: 'Gagal memuat barang',
-          message: 'Terjadi kesalahan saat mengambil data barang.',
+          message: errorMessageFrom(
+            itemAsync.error,
+            fallback: 'Terjadi kesalahan saat mengambil data barang.',
+          ),
           actionLabel: 'Coba lagi',
           onAction: () => ref.invalidate(itemProvider(widget.itemId)),
         ),
@@ -201,7 +205,10 @@ class _ItemClaimsPageState extends ConsumerState<ItemClaimsPage> {
         EmptyState(
           icon: Icons.error_outline_rounded,
           title: 'Gagal memuat klaim',
-          message: 'Terjadi kesalahan saat mengambil klaim barang ini.',
+          message: errorMessageFrom(
+            claims.error,
+            fallback: 'Terjadi kesalahan saat mengambil klaim barang ini.',
+          ),
           actionLabel: 'Coba lagi',
           onAction: () => ref.invalidate(itemClaimsProvider(widget.itemId)),
         ),

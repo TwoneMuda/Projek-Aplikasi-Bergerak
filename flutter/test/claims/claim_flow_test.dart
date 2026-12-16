@@ -123,6 +123,35 @@ class _FailingClaimRepository implements ClaimRepository {
   }
 }
 
+class _FieldErrorClaimRepository implements ClaimRepository {
+  @override
+  Future<List<Claim>> fetchClaimsForItem(int itemId) async => const [];
+
+  @override
+  Future<List<Claim>> fetchMyClaims() async => const [];
+
+  @override
+  Future<Claim> submitClaim({
+    required int itemId,
+    required String message,
+    Uint8List? evidenceBytes,
+    String? evidenceName,
+  }) async {
+    throw const ClaimException(
+      'Data yang dikirim tidak valid',
+      fieldErrors: {
+        'message': 'Pesan klaim tidak valid',
+        'evidence': 'Foto bukti tidak valid (maks. 5 MB, JPG/PNG/WEBP)',
+      },
+    );
+  }
+
+  @override
+  Future<Claim> updateClaimStatus(int claimId, ClaimStatus status) async {
+    throw const ClaimException('Klaim gagal diproses');
+  }
+}
+
 void main() {
   setUpAll(() async {
     await initializeDateFormatting('id_ID');
@@ -455,4 +484,53 @@ void main() {
     expect(find.text('Ajukan klaim'), findsOneWidget);
     expect(find.widgetWithText(FilledButton, 'Kirim klaim'), findsOneWidget);
   });
+
+  testWidgets(
+    'error validasi server klaim tampil di field terkait dan hilang saat diperbaiki',
+    (tester) async {
+      final storage = await signedInStorage(email: 'dewi@example.com');
+      await pumpApp(
+        tester,
+        storage: storage,
+        claimRepository: _FieldErrorClaimRepository(),
+      );
+
+      await openItem(tester, 'Kunci motor dengan gantungan biru');
+      await tapVisible(
+        tester,
+        find.widgetWithText(FilledButton, 'Ajukan klaim'),
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Pesan klaim'),
+        'Gantungan huruf B biru.',
+      );
+      await tester.pumpAndSettle();
+      await tapVisible(
+        tester,
+        find.widgetWithText(FilledButton, 'Kirim klaim'),
+      );
+
+      expect(find.text('Pesan klaim tidak valid'), findsOneWidget);
+      expect(
+        find.text('Foto bukti tidak valid (maks. 5 MB, JPG/PNG/WEBP)'),
+        findsOneWidget,
+      );
+      expect(find.text('Ajukan klaim'), findsOneWidget);
+
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Pesan klaim'),
+        'Gantungan huruf B biru dengan dua kunci.',
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Pesan klaim tidak valid'), findsNothing);
+      expect(
+        find.text('Foto bukti tidak valid (maks. 5 MB, JPG/PNG/WEBP)'),
+        findsOneWidget,
+      );
+    },
+  );
 }

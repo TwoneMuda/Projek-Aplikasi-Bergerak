@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:laporin/app/routes.dart';
+import 'package:laporin/core/errors/app_exception.dart';
 import 'package:laporin/core/media/picked_image.dart';
 import 'package:laporin/core/widgets/empty_state.dart';
 import 'package:laporin/core/widgets/error_banner.dart';
@@ -31,6 +32,7 @@ class _ClaimFormPageState extends ConsumerState<ClaimFormPage> {
   bool _submitted = false;
   bool _saving = false;
   String? _error;
+  Map<String, String> _fieldErrors = const {};
 
   @override
   void dispose() {
@@ -49,6 +51,20 @@ class _ClaimFormPageState extends ConsumerState<ClaimFormPage> {
     }
   }
 
+  void _clearFieldError(String field) {
+    if (_fieldErrors.containsKey(field)) {
+      _fieldErrors = {..._fieldErrors}..remove(field);
+    }
+  }
+
+  void _onMessageChanged() {
+    if (!_fieldErrors.containsKey('message')) {
+      return;
+    }
+    setState(() => _clearFieldError('message'));
+    _formKey.currentState?.validate();
+  }
+
   Future<void> _submit(Item item) async {
     if (_saving) {
       return;
@@ -57,6 +73,7 @@ class _ClaimFormPageState extends ConsumerState<ClaimFormPage> {
     setState(() {
       _submitted = true;
       _error = null;
+      _fieldErrors = const {};
     });
 
     if (!_formKey.currentState!.validate()) {
@@ -93,10 +110,15 @@ class _ClaimFormPageState extends ConsumerState<ClaimFormPage> {
       if (!mounted) {
         return;
       }
+      final fields = error.fieldErrors;
       setState(() {
         _saving = false;
-        _error = error.message;
+        _fieldErrors = {...fields};
+        _error = fields.isEmpty ? error.message : null;
       });
+      if (fields.isNotEmpty) {
+        _formKey.currentState?.validate();
+      }
     } catch (_) {
       if (!mounted) {
         return;
@@ -130,7 +152,10 @@ class _ClaimFormPageState extends ConsumerState<ClaimFormPage> {
             child: EmptyState(
               icon: Icons.error_outline_rounded,
               title: 'Gagal memuat barang',
-              message: 'Terjadi kesalahan saat mengambil data barang.',
+              message: errorMessageFrom(
+                error,
+                fallback: 'Terjadi kesalahan saat mengambil data barang.',
+              ),
               actionLabel: 'Coba lagi',
               onAction: () => ref.invalidate(itemProvider(widget.itemId)),
             ),
@@ -221,7 +246,9 @@ class _ClaimFormPageState extends ConsumerState<ClaimFormPage> {
               textCapitalization: TextCapitalization.sentences,
               minLines: 4,
               maxLines: 8,
-              validator: validateClaimMessage,
+              validator: (value) =>
+                  validateClaimMessage(value) ?? _fieldErrors['message'],
+              onChanged: (_) => _onMessageChanged(),
               decoration: const InputDecoration(
                 labelText: 'Pesan klaim',
                 hintText: 'Contoh: Ada stiker nama di bagian bawah dan goresan kecil di sisi kanan.',
@@ -245,7 +272,13 @@ class _ClaimFormPageState extends ConsumerState<ClaimFormPage> {
             PhotoPickerField(
               value: _evidence,
               enabled: !_saving,
-              onChanged: (image) => setState(() => _evidence = image),
+              errorText: _fieldErrors['evidence'],
+              onChanged: (image) {
+                setState(() {
+                  _evidence = image;
+                  _clearFieldError('evidence');
+                });
+              },
             ),
             const SizedBox(height: 24),
             if (_error != null) ...[
